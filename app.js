@@ -13,7 +13,7 @@ const doit=async(u,ok)=>{try{await db.update(u);if(ok)aviso(ok);return true}catc
 function which(){
  if(location.hash==='#panel')return'panel';
  if(!S.cfg||!S.names)return'cerrada';
- if(!cur)return'nombres';
+ if(!cur&&!(phase()==='final'&&view!=='nombres'))return'nombres';
  if(phase()==='lobby')return'plaza';
  if(phase()==='final')return S.cfg.raf&&S.raffle?.[S.cfg.raf]?'rifa':'cierre';
  return view;
@@ -27,7 +27,8 @@ function render(){
  V[w]();hud();avisosAdm();
 }
 function hud(){
- const h=$('hud'),n=$('nav'),show=cur&&['play','final'].includes(phase())&&screen!=='panel';h.hidden=!show;n.hidden=!(show&&screen!=='juego'&&(phase()==='play'||isAdm()));
+ const h=$('hud'),n=$('nav'),show=cur&&['play','final'].includes(phase())&&screen!=='panel';h.hidden=!show;n.hidden=!(show&&screen!=='juego'&&(phase()==='play'||isAdm())||!cur&&isAdm()&&phase()==='final'&&screen!=='panel');
+ if(!n.hidden)
  if(show){const m=Q.money(S,cur,now()),left=Math.max(0,Q.end(S)-now()),s=Math.ceil(left/1000),t=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60),pl=DOORS.length*PER-Q.total(S,cur);
   if(!h.firstChild)h.innerHTML='<div class="coins">'+coinSvg+'<span id="hc"></span></div><div class="reloj" id="hr"></div><button class="yo" id="hy" aria-label="Cambiar de jugador"></button>';
   $('hc').textContent=m.have;set($('hr'),phase()==='final'?'Final<small>de la feria</small>':s?t+'<small>'+(pl>0?pl+(pl===1?' partida':' partidas'):'sin partidas')+'</small>':'0:00<small>se acabó el tiempo</small>');$('hr').classList.toggle('fin',phase()==='play'&&s<600);
@@ -46,11 +47,11 @@ const V={
   const P=Object.keys(S.players||{}).filter(p=>S.names[p]&&S.players[p].uid).sort((a,b)=>(S.players[a].t||0)-(S.players[b].t||0));
   $('pn').textContent=`${P.length} de ${Object.keys(S.names).length} ya están en la plaza`;set($('pz'),P.map(p=>mono(p)).join(''));
   const l=look(cur).split('-').map(Number),pt=c=>`<span class="muestra" style="background:${c}"></span>`,m=mis();
-  set($('ar'),`<h2>${esc(Q.name(S,cur))}, arma tu monito</h2><div class="arma" style="margin-top:10px">${monito(look(cur))}<div>${[['Piel',pt(LOOK.piel[l[0]])],['Pelo',LOOK.pelo[l[1]]],['Gorro',LOOK.gorro[l[2]]],['Suéter',pt(LOOK.sueter[l[3]])]].map(([t,v],i)=>`<button data-look="${i}">${t}<i>${v}</i></button>`).join('')}</div></div>
+  set($('ar'),`<h2>${esc(Q.name(S,cur))}, arma tu monito</h2><div class="arma" style="margin-top:10px">${monito(look(cur))}<div>${[['Piel',pt(LOOK.piel[l[0]])],['Pelo',LOOK.pelo[l[1]]],['Gorro',LOOK.gorro[l[2]]],['Suéter',pt(LOOK.sueter[l[3]])],['Cara',LOOK.cara[l[4]??6]]].map(([t,v],i)=>`<button data-look="${i}">${t}<i>${v}</i></button>`).join('')}</div></div>
   <div class="fila" style="margin-top:8px"><button class="sec" data-no="1">${confirmar==='no'?'Sí, soltar este nombre':'No soy yo'}</button><button class="sec" data-mas="1">+ Agregar a alguien</button>${isAdm()?'<button class="red" data-go="#panel">Panel</button>':''}</div>${m.length>1?`<div class="chips">${m.map(p=>`<button class="${p===cur?'':'sec'}" data-soy="${p}">${esc(Q.name(S,p))}</button>`).join('')}</div>`:''}`);
  },
  puertas(){
-  if(!app.querySelector('.puertas')){app.innerHTML=`<h2 class="sombra" style="text-align:center">Elige una puerta</h2><div class="puertas">${DOORS.map(d=>`<button class="puerta" style="--c:${d.c}" data-door="${d.id}"><canvas></canvas><b>${d.n}</b><span class="puntos" id="pu-${d.id}"></span></button>`).join('')}<button class="puerta final" disabled><b>Puerta final</b><span>Se abre al cierre, con las rifas</span></button></div>`;app.querySelectorAll('.puerta canvas').forEach((c,i)=>icono(c,DOORS[i].id))}
+  if(!app.querySelector('.puertas')){app.innerHTML=`<h2 class="sombra" style="text-align:center">Elige una puerta</h2><div class="puertas">${DOORS.map(d=>`<button class="puerta" style="--c:${d.c}" data-door="${d.id}"><canvas></canvas><b>${d.n}</b><span class="puntos" id="pu-${d.id}"></span></button>`).join('')}<button class="puerta final" data-final="1"><b>Puerta final: las rifas</b><span>${isAdm()?'Toca para abrirla desde tu panel':'Se abre cuando cierre la tiendita'}</span></button></div>`;app.querySelectorAll('.puerta canvas').forEach((c,i)=>icono(c,DOORS[i].id))}
   for(const d of DOORS){const n=Q.plays(S,cur,d.id);set($('pu-'+d.id),n>=PER||Q.over(S,now())?'Práctica':Array.from({length:PER},(_,i)=>`<i class="${i<n?'ya':''}"></i>`).join(''))}
  },
  juego(){},
@@ -65,7 +66,7 @@ const V={
   <div class="papel"><h3>Récord de cada puerta</h3>${DOORS.map(d=>{const b=L.map(o=>[o.p,Q.best(S,o.p,d.id)]).sort((a,b)=>b[1]-a[1])[0];return`<div class="jug"><span>${d.n}</span><b>${b&&b[1]?esc(Q.name(S,b[0]))+' · '+b[1]:'Sin récord'}</b></div>`}).join('')}</div>`);
  },
  cierre(){
-  set(app,`<div class="centro" style="min-height:0;margin:10px 0 18px"><h1 class="sombra">Se abrió la puerta final</h1><p class="sombra">Primero se reparten los sobres. Después vienen las rifas aquí mismo: no cierres la página.</p></div>${mis().map(loMio).join('')}`);
+  set(app,`<div class="centro" style="min-height:0;margin:10px 0 18px"><h1 class="sombra">Se abrió la puerta final</h1><p class="sombra">Primero se reparten los sobres. Después vienen las rifas aquí mismo: no cierres la página.</p>${isAdm()?'<button class="xl" data-go="#panel">Lanzar las rifas</button>':''}${cur?'':'<button class="sec" data-go="nombres">Elegir mi nombre</button>'}</div>${mis().map(loMio).join('')}`);
  },
  rifa(){rifa()},
  panel(){panel()}
@@ -123,15 +124,16 @@ function rifa(){
  const r=S.cfg.raf,R=S.raffle[r],P=Object.keys(S.players||{}).filter(p=>S.names[p]&&S.players[p].uid).sort();
  if(!$('ra'))app.innerHTML='<div class="rifa"><h2 class="sombra" id="ra"></h2><p class="sombra" id="rm"></p><div id="rc"></div><div class="plaza" id="rp"></div></div>';
  $('ra').textContent='Rifa: '+S.cfg.gift[r];
- const mb=mis().flatMap(p=>Q.mine(S,p,r).map(x=>x.num));$('rm').textContent=mb.length?(mb.length>1?'Tus boletos: ':'Tu boleto: ')+mb.join(', '):'No compraste boletos, pero tu número también cuenta';
+ const mb=mis().flatMap(p=>Q.mine(S,p,r).map(x=>x.num));$('rm').textContent=mb.length?(mb.length>1?'Tus boletos: ':'Tu boleto: ')+mb.join(', '):cur?'No compraste boletos, pero tu número también cuenta':'Estás viendo la rifa';
  const sec=LS.get('sec-'+R.id,{});
  if(R.stage==='reveal'){const u={};for(const p of mis())if(R.commit?.[p]&&!R.reveal?.[p]&&sec[p])u['raffle/'+r+'/reveal/'+p]=sec[p];for(const k in u)if(!rif?.env?.[k]){rif=rif||{};(rif.env=rif.env||{})[k]=1;db.update({[k]:u[k]}).catch(()=>{delete rif.env[k]})}}
  if(R.stage!=='spin'){
   if(rif?.raf){cancelAnimationFrame(rif.raf);rif=null;document.querySelector('.conf')?.remove()}
+  app.querySelectorAll('.gano').forEach(x=>x.remove());
   const f=mis().filter(p=>!R.commit?.[p]);
-  set($('rc'),R.stage==='commit'?`<p class="suma" id="rt"></p>${f.length?`<div class="papel"><p><b>${mis().length>1?esc(Q.name(S,f[0]))+', escribe':'Escribe'} un número del 1 al 100</b></p><form class="num" data-p="${f[0]}"><input id="nu" type="number" inputmode="numeric" min="1" max="100" autocomplete="off" aria-label="Número del 1 al 100"><button>Listo</button></form><p class="nota" style="margin-top:8px">Se suman los de todos y la luz avanza esos pasos. Donde pare, gana.</p></div>`:'<p class="sombra"><b>Tu número ya está sellado. Nadie lo ve hasta que se volteen todas.</b></p>'}`:'<p class="suma">Volteando pizarras…</p>');
+  set($('rc'),R.stage==='commit'?`<p class="suma" id="rt"></p>${f.length?`<div class="papel"><p><b>${mis().length>1?esc(Q.name(S,f[0]))+', escribe':'Escribe'} un número del 1 al 100</b></p><form class="num" data-p="${f[0]}"><input id="nu" type="number" inputmode="numeric" min="1" max="100" autocomplete="off" aria-label="Número del 1 al 100"><button>Listo</button></form><p class="nota" style="margin-top:8px">Se suman los de todos y la luz avanza esos pasos. Donde pare, gana.</p></div>`:cur?'<p class="sombra"><b>Tu número ya está sellado. Nadie lo ve hasta que se volteen todas.</b></p>':'<p class="sombra"><b>Todos están escribiendo su número.</b></p>'}`:'<p class="suma">Volteando pizarras…</p>');
   set($('rp'),P.map(p=>mono(p,{slate:R.commit?.[p]?'?':''})).join(''));return}
- if(!rif||rif.id!==R.id){const o=Q.result(S,r);if(rif?.raf)cancelAnimationFrame(rif.raf);rif={id:R.id,r,o,P,st:'',pa:pasos(o.sum)};$('rc')._h=$('rp')._h=null;const L=()=>{if(!rif||screen!=='rifa')return;girar();rif.raf=requestAnimationFrame(L)};L()}
+ if(!rif||rif.id!==R.id){const o=Q.result(S,r);if(rif?.raf)cancelAnimationFrame(rif.raf);app.querySelectorAll('.gano').forEach(x=>x.remove());rif={id:R.id,r,o,P,st:'',pa:pasos(o.sum)};$('rc')._h=$('rp')._h=null;const L=()=>{if(!rif||screen!=='rifa')return;girar();rif.raf=requestAnimationFrame(L)};L()}
 }
 function girar(){
  const{o,P,pa,r}=rif,R=S.raffle?.[r];if(!R)return;const t=Math.max(0,(now()-R.spinAt)/1000),per=.42,T1=o.l.length*per+1.4;
@@ -144,7 +146,7 @@ function girar(){
  const fin=u>=pa.t,sh=k===0&&!fin?Math.floor(v/100)*100:k===1&&!fin?Math.floor(v):Math.round(v),col=fin?'#ffc93c':k===0?CC[Math.floor(v/100)%5]:k===1?CC[Math.floor(v/20)%5]:'#fff';
  if(!fin||rif.st!=='fin'){$('rs').textContent=sh;$('rs').style.color=col;rueda($('ru'),o,v,col,fin)}
  if(fin&&rif.st!=='fin'&&u>pa.t+.7){rif.st='fin';const g=o.t[o.win-1],vu=Math.floor((o.sum-1)/o.N);
-  const h=document.createElement('div');h.className='papel gano';h.innerHTML=`${mono(g)}<h2>¡Ganó ${esc(Q.name(S,g))}!</h2><p>${esc(S.cfg.gift[r])}, boleto ${o.win}</p><details style="margin-top:8px"><summary>Ver la cuenta</summary><p class="nota">${o.l.map(x=>esc(Q.name(S,x.p))+' '+x.n).join(' + ')} = <b>${o.sum}</b>. Con ${o.N} boletos son ${vu} ${vu===1?'vuelta completa':'vueltas completas'} y ${o.sum-vu*o.N} pasos más: boleto ${o.win}.</p></details>`;$('rp').before(h);buzz(200);if(u<pa.t+8)confeti();h.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  const h=document.createElement('div');h.className='papel gano';h.innerHTML=`<h2>¡Ganó ${esc(Q.name(S,g))}!</h2>${mono(g)}<p>${esc(S.cfg.gift[r])}, boleto ${o.win}</p><details style="margin-top:8px"><summary>Ver la cuenta</summary><p class="nota">${o.l.map(x=>esc(Q.name(S,x.p))+' '+x.n).join(' + ')} = <b>${o.sum}</b>. Con ${o.N} boletos son ${vu} ${vu===1?'vuelta completa':'vueltas completas'} y ${o.sum-vu*o.N} pasos más: boleto ${o.win}.</p></details>${isAdm()&&(nx=>nx?`<button style="margin-top:12px" data-adm="rifa-${nx}">Lanzar la siguiente: ${esc(S.cfg.gift[nx])}</button>`:'')(RIFAS.find(x=>x>r&&!S.raffle?.[x]&&Q.sold(S,x)))||''}`;$('rp').before(h);buzz(200);if(u<pa.t+8)confeti();h.scrollIntoView({block:'end',behavior:'smooth'})}
 }
 function rueda(cv,o,v,col,fin){
  const c=cv.getContext('2d'),w=cv.width,R=w/2,N=o.N,a=TAU/N,my=new Set(mis()),pos=v<1?0:((v-1)%N+N)%N,on=Math.floor(pos+.001);c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,w);c.translate(R,R);const k=R/200;c.scale(k,k);
@@ -165,7 +167,7 @@ function panel(){
  if(!$('p1'))app.innerHTML='<div class="fila" style="justify-content:space-between;margin-bottom:12px"><h1 class="sombra">Panel</h1><button class="sec" data-go="#">Ir al juego</button></div><div class="papel" id="p1"></div><div class="papel" id="p2"></div><div class="papel" id="p3"></div><div class="papel" id="p4"></div><div class="papel" id="p5"></div>';
  const C=S.cfg||CFG0(),f=C.phase,N=S.names||{},P=S.players||{},n=Object.keys(N).length,en=Object.keys(P).filter(p=>N[p]&&!P[p].open).length,tn=now(),min=Math.max(0,Math.ceil((Q.end(S)-tn)/6e4)),B=(k,t,c='')=>`<button class="${c}" data-adm="${k}">${confirmar===k?'¿Seguro? Toca otra vez':t}</button>`;
  let h='';
- if(f==='lobby')h=`<h2>1. Sala de espera</h2><p>${en} de ${n} ya entraron.</p><div class="paso"><label>Duración en minutos<input id="dur" type="number" min="5" max="240" value="${C.min}"></label>${n?B('abrir','Abrir el juego','xl'):'<p class="nota">Primero guarda la lista de nombres.</p>'}</div>`;
+ if(f==='lobby')h=`<h2>1. Sala de espera</h2><p>${en} de ${n} ya entraron.${en&&C.auto!==false?` Si abres ahora, serán ${escenario(C.items,en).sobre.l>1?'2 sobres':'1 sobre'} por persona.`:''}</p><div class="paso"><label>Duración en minutos<input id="dur" type="number" min="5" max="240" value="${C.min}"></label>${n?B('abrir','Abrir el juego','xl'):'<p class="nota">Primero guarda la lista de nombres.</p>'}</div>`;
  if(f==='play'){const pl=Object.keys(P).reduce((a,p)=>a+Q.total(S,p),0),el=(tn-C.startAt)/6e4,d=C.items.dulce;
   h=`<h2>2. Jugando</h2><div class="est"><div><b>${min}</b>minutos</div><div><b>${pl}</b>de ${en*12} partidas</div><div><b>${C.items.sobre.s-Q.sold(S,'sobre')}</b>sobres</div></div>
   ${el>10&&d.p>10&&Q.sold(S,'dulce')<en*.2?`<div class="alerta">Casi nadie ha canjeado dulces. ${B('oferta','Lanzar oferta a '+(d.p-10))}</div>`:''}
@@ -179,14 +181,14 @@ function panel(){
  const dul=all.filter(x=>x.i==='dulce'&&!S.done?.[x.id]).sort((a,b)=>a.t-b.t),sob={};all.filter(x=>x.i==='sobre').forEach(x=>(sob[x.p]=sob[x.p]||[]).push(x));
  set($('p2'),`<h2>Entregas</h2><h3 style="margin-top:10px">Dulces por entregar (${dul.length})</h3>${dul.map(x=>`<div class="jug"><b>${esc(Q.name(S,x.p))}</b><button data-done="${x.id}">Entregado</button></div>`).join('')||'<p class="nota">Nada pendiente.</p>'}<h3 style="margin-top:14px">Sobres para el final (${Q.sold(S,'sobre')})</h3>${Object.keys(sob).sort((a,b)=>Q.name(S,a).localeCompare(Q.name(S,b))).map(p=>{const l=sob[p],ok=l.every(x=>S.done?.[x.id]);return`<div class="jug"><b>${esc(Q.name(S,p))} × ${l.length}</b>${f==='final'?`<button data-done="${l.map(x=>x.id).join()}" ${ok?'disabled':''}>${ok?'Listo':'Entregar'}</button>`:''}</div>`}).join('')||'<p class="nota">Nadie ha canjeado sobres.</p>'}`);
  /* Tiendita */
- const I=C.items;set($('p3'),`<h2>Tiendita</h2><p class="nota">Con ${n||20} personas, el límite sugerido es ${escenario(I,n||20).sobre.l} ${escenario(I,n||20).sobre.l>1?'sobres':'sobre'} por persona.</p><div class="tabla"><span></span><span>Precio</span><span>Límite</span><span>Piezas</span>${IDS.map(i=>`<b>${NOMBRE[i]}</b>${['p','l','s'].map(k=>`<input id="c-${i}-${k}" inputmode="numeric" type="number" min="0" value="${I[i][k]}" aria-label="${NOMBRE[i]} ${k==='p'?'precio':k==='l'?'límite':'piezas'}">`).join('')}`).join('')}</div><div class="paso">${RIFAS.map((r,i)=>`<label>Premio ${['chico','mediano','grande'][i]}<input id="g-${r}" value="${esc(C.gift[r])}" maxlength="40"></label>`).join('')}<div class="fila">${B('tienda','Guardar tiendita')}${B('escena','Ajustar a '+(n||20)+' personas','sec')}</div></div>`);
+ const I=C.items;set($('p3'),`<h2>Tiendita</h2><p class="nota">${C.auto!==false?'El límite de sobres se ajusta solo al abrir, según cuántos hayan entrado: 2 si son 20 o menos, 1 si son más. Luego puedes subirlo aquí.':'Se respetan los números que guardaste.'}</p><div class="tabla"><span></span><span>Precio</span><span>Límite</span><span>Piezas</span>${IDS.map(i=>`<b>${NOMBRE[i]}</b>${['p','l','s'].map(k=>`<input id="c-${i}-${k}" inputmode="numeric" type="number" min="0" value="${I[i][k]}" aria-label="${NOMBRE[i]} ${k==='p'?'precio':k==='l'?'límite':'piezas'}">`).join('')}`).join('')}</div><div class="paso">${RIFAS.map((r,i)=>`<label>Premio ${['chico','mediano','grande'][i]}<input id="g-${r}" value="${esc(C.gift[r])}" maxlength="40"></label>`).join('')}<div class="fila">${B('tienda','Guardar tiendita')}${B('escena','Ajustar a '+(n||20)+' personas','sec')}</div></div>`);
  set($('p4'),`<h2>Jugadores</h2><p class="nota">Un nombre por renglón. Pega la lista completa.</p><div class="paso"><textarea id="nom" rows="6">${esc(Object.keys(N).sort().map(p=>N[p]).join('\n'))}</textarea>${B('nombres','Guardar nombres')}</div><div style="margin-top:10px">${Object.keys(N).sort().map(p=>`<div class="jug"><span><b>${esc(N[p])}</b> <small class="nota">${P[p]?P[p].open?'liberado':Q.total(S,p)+' partidas, '+Q.money(S,p,tn).have+' moneditas':'sin entrar'}</small></span>${P[p]&&!P[p].open?B('libre-'+p,'Liberar','sec'):''}</div>`).join('')}</div>`);
- set($('p5'),`<h2>Respaldo y reinicio</h2><p class="nota">Copia los saldos de vez en cuando por si falla el internet.</p><div class="paso"><button class="sec" data-copia="1">Copiar respaldo</button>${B('reset','Reiniciar partidas y canjes','red')}</div>${db.demo?`<h3 style="margin-top:16px">Modo de prueba</h3><p class="nota">Los demás jugadores son simulados y nada sale de este navegador.</p><div class="paso">${B('bots','Que los simulados terminen ya','sec')}</div>`:''}`);
+ set($('p5'),`<h2>Respaldo y reinicio</h2><p class="nota">Copia los saldos de vez en cuando por si falla el internet.</p><div class="paso"><button class="sec" data-copia="1">Copiar respaldo</button>${B('reset','Reiniciar partidas y canjes','red')}</div>${db.demo?`<h3 style="margin-top:16px">Modo de prueba</h3><p class="nota">Los demás jugadores son simulados y nada sale de este navegador.</p><div class="paso">${B('verrifa','Ver una rifa ahora')}${B('bots','Que los simulados terminen ya','sec')}</div>`:''}`);
 }
 const num=i=>Math.max(0,Math.floor(+$(i).value||0));
 async function adm(k){
  const C=S.cfg||CFG0();if(/^(abrir|cerrar|reset|libre-|reabrir)/.test(k)||k.startsWith('rifa-')&&S.raffle?.[k.slice(5)]?.stage==='spin'){if(confirmar!==k){confirmar=k;return render()}}confirmar='';
- if(k==='abrir')return doit({'cfg/phase':'play','cfg/startAt':TS,'cfg/min':num('dur')||60,'cfg/join':false},'¡Que empiece!');
+ if(k==='abrir'){const en=Object.keys(S.players||{}).filter(p=>S.names[p]&&S.players[p].uid).length,u={'cfg/phase':'play','cfg/startAt':TS,'cfg/min':num('dur')||60,'cfg/join':!!db.demo};if(C.auto!==false&&en)u['cfg/items']=escenario(C.items,en);return doit(u,'¡Que empiece!')}
  if(k==='mas10')return doit({'cfg/min':C.min+10},'10 minutos más');
  if(k==='menos5')return doit({'cfg/min':Math.max(1,C.min-5)},'5 minutos menos');
  if(k==='join')return doit({'cfg/join':!C.join});
@@ -194,14 +196,15 @@ async function adm(k){
  if(k==='cerrar')return doit({'cfg/phase':'final','cfg/raf':null});
  if(k==='reabrir')return doit({'cfg/phase':'play','cfg/raf':null});
  if(k==='quitar')return doit({'cfg/raf':null});
- if(k.startsWith('rifa-')){const r=k.slice(5);if(S.raffle?.[r]&&S.raffle[r].stage!=='spin')return doit({'cfg/raf':r});await doit({['raffle/'+r]:{id:Math.random().toString(36).slice(2,10),stage:'commit',endAt:Math.round(now()+30000)},'cfg/raf':r});if(mis().length)location.hash='';return}
+ if(k.startsWith('rifa-')){const r=k.slice(5);if(S.raffle?.[r]&&S.raffle[r].stage!=='spin')return doit({'cfg/raf':r});await doit({['raffle/'+r]:{id:Math.random().toString(36).slice(2,10),stage:'commit',endAt:Math.round(now()+30000)},'cfg/raf':r});view='puertas';location.hash='';return}
  if(k.startsWith('libre-'))return doit({['players/'+k.slice(6)]:{open:true,look:look(k.slice(6))}},'Nombre liberado');
- if(k==='tienda'){const it={},g={};for(const i of IDS)it[i]={p:num(`c-${i}-p`),l:Math.min(5,num(`c-${i}-l`)),s:num(`c-${i}-s`)};for(const r of RIFAS)g[r]=$('g-'+r).value.trim()||CFG0().gift[r];return doit({'cfg/items':it,'cfg/gift':g},'Tiendita guardada')}
- if(k==='escena')return doit({'cfg/items':escenario(C.items,Object.keys(S.names||{}).length||20)},'Límites ajustados');
+ if(k==='tienda'){const it={},g={};for(const i of IDS)it[i]={p:num(`c-${i}-p`),l:Math.min(5,num(`c-${i}-l`)),s:num(`c-${i}-s`)};for(const r of RIFAS)g[r]=$('g-'+r).value.trim()||CFG0().gift[r];return doit({'cfg/items':it,'cfg/gift':g,'cfg/auto':false},'Tiendita guardada')}
+ if(k==='escena')return doit({'cfg/items':escenario(C.items,Object.keys(S.names||{}).length||20),'cfg/auto':true},'Límites ajustados');
  if(k==='nombres'){const l=[...new Set($('nom').value.split(/[\n,]/).map(x=>x.trim().slice(0,24)).filter(Boolean))],old=S.names||{},by=Object.fromEntries(Object.entries(old).map(([p,n])=>[n,p])),u={};let k=Math.max(0,...Object.keys(old).map(p=>+p.slice(1)));for(const n of l)if(!by[n])u['names/p'+pad(++k)]=n;for(const n in by)if(!l.includes(n)){u['names/'+by[n]]=null;u['players/'+by[n]]=null}
-  if(!S.cfg)u.cfg={...CFG0(),items:escenario(CFG0().items,l.length)};else if(phase()==='lobby')u['cfg/items']=escenario(C.items,l.length);if(!Object.keys(u).length)return aviso('La lista ya estaba igual');return doit(u,l.length+' nombres guardados')}
+  if(!S.cfg)u.cfg={...CFG0(),items:escenario(CFG0().items,l.length)};else if(phase()==='lobby'&&C.auto!==false)u['cfg/items']=escenario(C.items,l.length);if(!Object.keys(u).length)return aviso('La lista ya estaba igual');return doit(u,l.length+' nombres guardados')}
  if(k==='reset')return doit({plays:null,wallet:null,buys:null,sold:null,raffle:null,done:null,players:null,'cfg/phase':'lobby','cfg/raf':null,'cfg/startAt':null,'cfg/join':true},'Todo en cero');
  if(k==='bots')return botsYa();
+ if(k==='verrifa')return verRifa();
 }
 function respaldo(){return['Feria navideña · '+new Date().toLocaleString('es-MX')].concat(Object.keys(S.names||{}).sort().map(p=>{const m=Q.money(S,p,now());return`${Q.name(S,p)}: ${m.have} moneditas; sobres ${Q.mine(S,p,'sobre').length}; dulces ${Q.mine(S,p,'dulce').length}; `+RIFAS.map((r,i)=>['chica','mediana','grande'][i]+' ['+Q.mine(S,p,r).map(x=>x.num).join(',')+']').join(' ')})).join('\n')}
 /* Aviso de canjes para el organizador, en cualquier pantalla */
@@ -223,7 +226,7 @@ const bplay=p=>{const d=DOORS.filter(d=>Q.plays(S,p,d.id)<PER);if(d.length)retur
 const bbuy=p=>{const o=IDS.filter(i=>!W.why(S,p,i,now()));if(o.length)return db.update(W.buy(S,p,pick(o)))};
 let bsec={},bn=0;function botTick(){
  if(!db.demo||!S.names)return;
- if(phase()==='lobby'){const f=Object.keys(S.names).filter(p=>!S.players?.[p]);if(f.length>(mis().length?0:4)&&Math.random()<.8)db.update({['players/'+pick(f)]:{uid:'bot',look:randLook(),t:TS}});return}
+ if(phase()==='lobby'){const f=Object.keys(S.names).filter(p=>!S.players?.[p]);if(f.length>(mis().length?0:4)&&Math.random()<.8){const p=pick(f);db.update({['players/'+p]:{uid:'bot',look:lookDe(p),t:TS}})}return}
  if(phase()==='play'){for(const p of bots()){if(Math.random()<.03)bplay(p);if(Math.random()<.02&&Q.money(S,p,now()).have>=60)bbuy(p)}return}
  const r=S.cfg.raf,R=S.raffle?.[r];if(!R)return;
  if(R.stage==='commit'){const f=bots().filter(p=>!R.commit?.[p]);if(f.length&&Math.random()<.9){const p=pick(f),n=1+Math.floor(Math.random()*100),s=Math.random().toString(36);bsec[R.id+p]={n,s};db.update({['raffle/'+r+'/commit/'+p]:{h:sha256(p+'|'+n+'|'+s)}})}}
@@ -231,17 +234,24 @@ let bsec={},bn=0;function botTick(){
 }
 async function botsYa(){for(const p of bots()){for(let i=0;i<12;i++)await bplay(p);for(let i=0;i<14;i++)await bbuy(p)}aviso('Listo, ya jugaron y canjearon')}
 
+async function verRifa(){
+ const u={'cfg/phase':'play','cfg/startAt':TS,'cfg/raf':null,raffle:null},f=Object.keys(S.names).sort();let y=mis().length>0;
+ for(const p of f)if(!S.players?.[p]?.uid){u['players/'+p]={uid:y?'bot':db.uid(),look:lookDe(p),t:TS};if(!y){y=true;LS.set('cur',p)}}
+ await db.update(u);const m=mis()[0];while(Q.total(S,m)<12)await bplay(m);for(let i=0;i<14;i++)await bbuy(m);await botsYa();await db.update({'cfg/phase':'final'});await adm('rifa-b3');
+}
+
 /* ---- Eventos ---- */
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b){if(e.target===$('hoja'))hoja(null);return}const d=b.dataset;
  if(b.id==='hy')return hoja('perfiles');
  if(d.go!==undefined){if(d.go[0]==='#'){if(game){game.stop();game=null;view='puertas'}location.hash=d.go==='#'?'':d.go;if(d.go==='#')history.replaceState(null,'',location.pathname+location.search);return render()}if(game){game.stop();game=null}view=d.go;confirmar='';screen=screen==='juego'?'x':screen;return render()}
  if(d.name){if(confirmar!==d.name){confirmar=d.name;document.querySelectorAll('[data-name]').forEach(x=>{if(!x.disabled)x.innerHTML=esc(Q.name(S,x.dataset.name))});b.innerHTML='¿Eres '+esc(Q.name(S,d.name))+'?<br><small>Toca otra vez</small>';return}
-  confirmar='';if(await doit({['players/'+d.name]:{uid:db.uid(),look:S.players?.[d.name]?.look||randLook(),t:TS}})){cur=d.name;LS.set('cur',cur);hoja(null);render()}return}
- if(d.look!==undefined){const l=look(cur).split('-').map(Number),m=[4,5,5,6];l[d.look]=(l[d.look]+1)%m[d.look];return doit({['players/'+cur+'/look']:l.join('-')})}
+  confirmar='';if(await doit({['players/'+d.name]:{uid:db.uid(),look:S.players?.[d.name]?.look||lookDe(d.name),t:TS}})){cur=d.name;LS.set('cur',cur);hoja(null);render()}return}
+ if(d.look!==undefined){const l=look(cur).split('-').map(Number);l[4]=l[4]??6;l[d.look]=(l[d.look]+1)%LK[d.look];return doit({['players/'+cur+'/look']:l.join('-')})}
  if(d.no){if(confirmar!=='no'){confirmar='no';return render()}confirmar='';return doit({['players/'+cur]:null})}
  if(d.mas)return hoja('mas');if(d.cierra)return hoja(null);
  if(d.soy){if(game){game.stop();game=null;view='puertas';screen='x'}cur=d.soy;LS.set('cur',cur);hoja(null);return render()}
+ if(d.final){if(isAdm()){location.hash='#panel';return aviso('Toca «Cerrar tiendita e ir al final» y lanza las rifas')}return aviso('Se abre cuando el organizador cierre la tiendita')}
  if(d.door)return abrir(d.door);if(d.buy)return comprar(d.buy);if(d.adm)return adm(d.adm);
  if(d.done){const u={};for(const x of d.done.split(','))u['done/'+x]=true;return doit(u)}
  if(d.copia){try{await navigator.clipboard.writeText(respaldo());aviso('Respaldo copiado')}catch(x){$('hoja').hidden=false;set($('hoja'),`<div class="papel"><h2>Respaldo</h2><textarea rows="12" readonly>${esc(respaldo())}</textarea><p style="margin-top:10px"><button data-cierra="1">Cerrar</button></p></div>`)}return}
@@ -261,7 +271,7 @@ try{let wl;const w=async()=>{try{wl=await navigator.wakeLock?.request('screen')}
  try{db=window.FERIA&&!location.hash.startsWith('#prueba')&&!location.search.includes('prueba')?await fireDB(window.FERIA):localDB()}catch(e){console.warn(e);set(app,'<div class="centro"><h1 class="sombra">Sin conexión</h1><p class="placa">Revisa tu internet y vuelve a cargar la página.</p></div>');return}
  let first=true;db.on(s=>{S=s||{};
   if(db.demo&&!S.cfg){S.cfg={...CFG0(),items:escenario(CFG0().items,20)};S.names=Object.fromEntries(FICT.map((n,i)=>['p'+pad(i+1),n]));db.update({cfg:S.cfg,names:S.names});return}
-  render();if(sheet)hoja(sheet);if(first&&S.cfg){first=false;cola()}});
+  render();if(sheet)hoja(sheet);if(first&&S.cfg){first=false;cola();if(db.demo&&location.search.includes('prueba=rifa'))db.update({plays:null,wallet:null,buys:null,sold:null,raffle:null,done:null,players:null,'cfg/raf':null}).then(verRifa)}});
  setInterval(()=>{if(!screen)return;hud();etapas();const t=$('rt'),R=S.raffle?.[S.cfg?.raf];if(t&&R)t.textContent=Math.max(0,Math.ceil((R.endAt-now())/1000));if(++bn%2)botTick();if(bn%20===0&&!game&&screen!=='juego')render()},500);
  if(db.demo||location.search.includes('dev'))window.FERIA_T={get S(){return S},db:()=>db,W,Q,pasos,adm,runGame};
 })();

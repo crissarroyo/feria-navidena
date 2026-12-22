@@ -2,7 +2,7 @@
 const PER=3,BASE=10,IDS=['sobre','dulce','b1','b2','b3'],RIFAS=['b1','b2','b3'];
 const NOMBRE={sobre:'Sobre negro',dulce:'Bolsita de dulces',b1:'Boleto rifa chica',b2:'Boleto rifa mediana',b3:'Boleto rifa grande'};
 const SOBRES=40;
-const CFG0=()=>({phase:'lobby',min:60,join:true,items:{sobre:{p:30,l:2,s:SOBRES},dulce:{p:20,l:1,s:23},b1:{p:10,l:3,s:69},b2:{p:20,l:3,s:69},b3:{p:30,l:3,s:69}},gift:{b1:'Regalo chico',b2:'Regalo mediano',b3:'Regalo grande'}});
+const CFG0=()=>({phase:'lobby',min:60,join:true,items:{sobre:{p:30,l:2,s:SOBRES},dulce:{p:20,l:1,s:25},b1:{p:10,l:3,s:69},b2:{p:20,l:3,s:69},b3:{p:30,l:3,s:69}},gift:{b1:'Regalo chico',b2:'Regalo mediano',b3:'Regalo grande'}});
 /* Escenario según cuántos son: si no alcanzan 2 sobres por persona, empieza en 1 */
 const escenario=(it,n)=>({...it,sobre:{...it.sobre,l:it.sobre.s>=n*2?2:1},b1:{...it.b1,s:n*3},b2:{...it.b2,s:n*3},b3:{...it.b3,s:n*3}});
 const up10=v=>Math.ceil(v/10)*10,TS={'.sv':'timestamp'};
@@ -55,7 +55,7 @@ function localDB(){
 /* Base real en Firebase */
 async function fireDB(conf){
  const v='https://www.gstatic.com/firebasejs/12.7.0/',[A,U,D]=await Promise.all([import(v+'firebase-app.js'),import(v+'firebase-auth.js'),import(v+'firebase-database.js')]);
- const app=A.initializeApp(conf),au=U.getAuth(app),db=D.getDatabase(app),root=D.ref(db,'feria');let off=0,adm=false,net=false,cb=()=>{},st={},un=null;
+ const app=A.initializeApp(conf),au=U.getAuth(app),db=D.getDatabase(app),root=D.ref(db,'feria24');let off=0,adm=false,net=false,cb=()=>{},st={},un=null;
  D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>off=s.val()||0);D.onValue(D.ref(db,'.info/connected'),s=>{net=!!s.val();cb(st)});
  const check=async()=>{try{await D.get(D.ref(db,'adm'));adm=true}catch(e){adm=false}cb(st)};
  const listen=()=>{if(un)un();un=D.onValue(root,s=>{st=s.val()||{};cb(st)},()=>setTimeout(listen,2000))};

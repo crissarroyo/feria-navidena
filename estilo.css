@@ -61,7 +61,7 @@ main.solo{padding-top:calc(24px + var(--t));padding-bottom:calc(24px + var(--b))
 .puntos{display:flex;gap:5px;position:relative;align-items:center;font-size:13px;min-height:16px}
 .puntos i{width:13px;height:13px;border-radius:50%;background:var(--gold)}.puntos i.ya{background:#0004;box-shadow:inset 0 0 0 2px #fff6}
 .puerta.final{grid-column:1/-1;height:112px;border-radius:26px 26px 8px 8px;background:#3a2a5c;color:#fff;justify-content:center}
-.puerta.final:disabled{opacity:1}.puerta.final::after{display:none}
+.puerta.final::after{display:none}
 /* Juego */
 .juego{position:relative;margin:auto;aspect-ratio:36/54;width:min(100%,calc((100dvh - 164px - var(--t) - var(--b))*.6667));min-width:min(100%,250px);border-radius:20px;overflow:hidden;border:5px solid var(--deep);background:#17365c}
 .juego canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -94,8 +94,8 @@ main.solo{padding-top:calc(24px + var(--t));padding-bottom:calc(24px + var(--b))
 .num{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:330px;margin:10px auto 0}.num input{font:400 30px "Lilita One",sans-serif;text-align:center;border-color:var(--gold)}
 .suma{font:400 58px/1 "Lilita One",sans-serif;font-variant-numeric:tabular-nums;margin:6px 0}
 .rueda{position:relative;width:min(100%,410px,calc(100dvh - 330px));min-width:260px;margin:6px auto;aspect-ratio:1}.rueda canvas{width:100%;height:100%;display:block}
-.gano{animation:entra .5s cubic-bezier(.2,1.6,.4,1)}@keyframes entra{from{transform:scale(.4);opacity:0}}
-.gano .m{width:130px;max-width:none;margin:auto;font-size:0}
+.gano{scroll-margin-bottom:calc(88px + var(--b));animation:entra .5s cubic-bezier(.2,1.6,.4,1)}@keyframes entra{from{transform:scale(.4);opacity:0}}
+.gano .m{width:84px;max-width:none;margin:auto;font-size:0}
 /* Panel */
 .paso{display:grid;gap:8px;margin-top:10px}
 .tabla{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-size:14.5px;margin-top:10px}
