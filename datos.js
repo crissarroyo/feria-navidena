@@ -1,0 +1,68 @@
+/* Datos y cuentas. Todo lo que decide moneditas, stock y rifa vive aquí y se valida otra vez en las reglas de la base. */
+const PER=3,BASE=10,IDS=['sobre','dulce','b1','b2','b3'],RIFAS=['b1','b2','b3'];
+const NOMBRE={sobre:'Sobre negro',dulce:'Bolsita de dulces',b1:'Boleto rifa chica',b2:'Boleto rifa mediana',b3:'Boleto rifa grande'};
+const SOBRES=40;
+const CFG0=()=>({phase:'lobby',min:60,join:true,items:{sobre:{p:30,l:2,s:SOBRES},dulce:{p:20,l:1,s:23},b1:{p:10,l:3,s:69},b2:{p:20,l:3,s:69},b3:{p:30,l:3,s:69}},gift:{b1:'Regalo chico',b2:'Regalo mediano',b3:'Regalo grande'}});
+/* Escenario según cuántos son: si no alcanzan 2 sobres por persona, empieza en 1 */
+const escenario=(it,n)=>({...it,sobre:{...it.sobre,l:it.sobre.s>=n*2?2:1},b1:{...it.b1,s:n*3},b2:{...it.b2,s:n*3},b3:{...it.b3,s:n*3}});
+const up10=v=>Math.ceil(v/10)*10,TS={'.sv':'timestamp'};
+const Q={
+ name:(S,p)=>(S.names||{})[p]||'?',
+ plays:(S,p,d)=>Object.values(S.plays?.[p]?.[d]||{}).length,
+ total:(S,p)=>DOORS.reduce((a,d)=>a+Q.plays(S,p,d.id),0),
+ end:S=>S.cfg?.startAt?S.cfg.startAt+S.cfg.min*6e4:0,
+ over:(S,now)=>S.cfg?.phase==='final'||S.cfg?.phase==='play'&&now>=Q.end(S),
+ money(S,p,now){const w=S.wallet?.[p]||{},e=w.e||0,s=w.sp||0,fin=Q.total(S,p)>=DOORS.length*PER||Q.over(S,now);return{e,s,fin,have:Math.max(0,(fin?up10(e):e)-s)}},
+ sold:(S,i)=>S.sold?.[i]?.c||0,
+ mine:(S,p,i)=>Object.values(S.buys?.[p]?.[i]||{}),
+ best:(S,p,d)=>Math.max(0,...Object.values(S.plays?.[p]?.[d]||{}).map(x=>x.s)),
+ ladder:S=>Object.keys(S.players||{}).filter(p=>S.names?.[p]).map(p=>({p,t:DOORS.reduce((a,d)=>a+Q.best(S,p,d.id),0)})).sort((a,b)=>b.t-a.t||(a.p<b.p?-1:1)),
+ tickets(S,r){const a=[];for(const p in S.buys||{})for(const b of Object.values(S.buys[p][r]||{}))a[b.num-1]=p;return a},
+ result(S,r){ /* suma de los números revelados que coinciden con su sello */
+  const R=S.raffle?.[r]||{},l=[];for(const p of Object.keys(R.commit||{}).sort()){const v=R.reveal?.[p];if(v&&sha256(p+'|'+v.n+'|'+v.s)===R.commit[p].h)l.push({p,n:v.n})}
+  const sum=l.reduce((a,x)=>a+x.n,0),t=Q.tickets(S,r),N=t.length;return{l,sum,t,N,win:N&&sum?(sum-1)%N+1:0}},
+};
+/* Cada acción arma un solo paquete de cambios que la base acepta completo o rechaza completo */
+const W={
+ play(S,p,d,s,c){const n=Q.plays(S,p,d)+1,w=S.wallet?.[p]||{};return{['plays/'+p+'/'+d+'/'+n]:{s,c,t:TS},['wallet/'+p+'/e']:(w.e||0)+c,['wallet/'+p+'/le']:d+'/'+n}},
+ buy(S,p,i){const k=Q.mine(S,p,i).length+1,w=S.wallet?.[p]||{},it=S.cfg.items[i],num=Q.sold(S,i)+1;
+  return{['buys/'+p+'/'+i+'/'+k]:{num,p:it.p,t:TS},['wallet/'+p+'/sp']:(w.sp||0)+it.p,['wallet/'+p+'/ls']:i+'/'+k,['sold/'+i]:{c:num,by:p+'/'+i+'/'+k}}},
+ why(S,p,i,now){const it=S.cfg.items[i],m=Q.money(S,p,now),n=Q.mine(S,p,i).length;
+  return S.cfg.phase!=='play'?'Cerrado':Q.sold(S,i)>=it.s?'Agotado':n>=it.l?'Ya llevas '+n:m.have<it.p?'Faltan '+(it.p-m.have):''},
+};
+/* SHA-256 corto (sirve igual en todos los celulares) */
+function sha256(s){
+ const K=[],H=[];let n=2;const fr=x=>(x-Math.floor(x))*4294967296|0;for(;K.length<64;n++){let ok=1;for(let i=2;i*i<=n;i++)if(n%i===0){ok=0;break}if(ok){if(H.length<8)H.push(fr(Math.sqrt(n)));K.push(fr(Math.cbrt(n)))}}
+ const b=[...new TextEncoder().encode(s)],L=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(i>3?0:L>>>i*8&255);
+ const r=(x,k)=>x>>>k|x<<32-k;
+ for(let o=0;o<b.length;o+=64){const w=[];for(let i=0;i<64;i++)w[i]=i<16?b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3]:w[i-16]+(r(w[i-15],7)^r(w[i-15],18)^w[i-15]>>>3)+w[i-7]+(r(w[i-2],17)^r(w[i-2],19)^w[i-2]>>>10)|0;
+  let[a,B,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t=h+(r(e,6)^r(e,11)^r(e,25))+(e&f^~e&g)+K[i]+w[i]|0,u=(r(a,2)^r(a,13)^r(a,22))+(a&B^a&c^B&c)|0;h=g;g=f;f=e;e=d+t|0;d=c;c=B;B=a;a=t+u|0}
+  [a,B,c,d,e,f,g,h].forEach((v,i)=>H[i]=H[i]+v|0)}
+ return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('');
+}
+const LS={get(k,d){try{const v=localStorage.getItem('feria-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('feria-'+k,JSON.stringify(v))}catch(e){}}};
+
+/* Base local para el modo de prueba: vive en este navegador */
+function localDB(){
+ let st=LS.get('demo',{}),cb=()=>{};const ch=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('feria'):null;
+ let uid=LS.get('uid');if(!uid){uid='u'+Math.random().toString(36).slice(2,9);LS.set('uid',uid)}
+ if(ch)ch.onmessage=e=>{st=e.data;cb(st)};
+ const ts=v=>v&&typeof v==='object'?v['.sv']?Date.now():Object.fromEntries(Object.entries(v).map(([k,x])=>[k,ts(x)])):v;
+ return{demo:true,uid:()=>uid,admin:()=>true,now:()=>Date.now(),on(f){cb=f;f(st)},online:()=>true,
+  async update(u){st=JSON.parse(JSON.stringify(st));for(const k in u){const p=k.split('/');let o=st;for(let i=0;i<p.length-1;i++)o=o[p[i]]=o[p[i]]&&typeof o[p[i]]==='object'?o[p[i]]:{};if(u[k]===null)delete o[p.at(-1)];else o[p.at(-1)]=ts(u[k])}LS.set('demo',st);if(ch)ch.postMessage(st);cb(st)},
+  async login(){}};
+}
+/* Base real en Firebase */
+async function fireDB(conf){
+ const v='https://www.gstatic.com/firebasejs/12.7.0/',[A,U,D]=await Promise.all([import(v+'firebase-app.js'),import(v+'firebase-auth.js'),import(v+'firebase-database.js')]);
+ const app=A.initializeApp(conf),au=U.getAuth(app),db=D.getDatabase(app),root=D.ref(db,'feria');let off=0,adm=false,net=false,cb=()=>{},st={},un=null;
+ D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>off=s.val()||0);D.onValue(D.ref(db,'.info/connected'),s=>{net=!!s.val();cb(st)});
+ const check=async()=>{try{await D.get(D.ref(db,'adm'));adm=true}catch(e){adm=false}cb(st)};
+ const listen=()=>{if(un)un();un=D.onValue(root,s=>{st=s.val()||{};cb(st)},()=>setTimeout(listen,2000))};
+ await au.authStateReady();if(!au.currentUser)await U.signInAnonymously(au);if(!au.currentUser.isAnonymous)await check();
+ return{uid:()=>au.currentUser?.uid,admin:()=>adm,now:()=>Date.now()+off,online:()=>net,on(f){cb=f;listen()},update:u=>D.update(root,u),
+  async login(){const g=new U.GoogleAuthProvider();
+   try{au.currentUser?.isAnonymous?await U.linkWithPopup(au.currentUser,g):await U.signInWithPopup(au,g)}
+   catch(e){const c=U.GoogleAuthProvider.credentialFromError(e);if(e.code==='auth/credential-already-in-use'&&c)await U.signInWithCredential(au,c);else throw e}
+   await au.currentUser.getIdToken(true);await new Promise(r=>setTimeout(r,600));listen();await check();if(!adm)throw new Error('Esa cuenta no es la del administrador.')}};
+}

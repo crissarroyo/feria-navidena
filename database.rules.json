@@ -1,0 +1,65 @@
+{
+ "rules": {
+  ".read": false,
+  ".write": false,
+  "adm": {
+   ".read": "auth != null && auth.token.email === 'CORREO_DEL_ADMINISTRADOR' && auth.token.email_verified === true"
+  },
+  "feria": {
+   ".read": "auth != null",
+   ".write": "auth != null && auth.token.email === 'CORREO_DEL_ADMINISTRADOR' && auth.token.email_verified === true",
+   "players": {
+    "$p": {
+     ".write": "auth != null && ((newData.exists() && newData.child('uid').val() === auth.uid && root.child('feria').child('names/'+$p).exists() && ((!data.exists() && root.child('feria').child('cfg/join').val() === true) || data.child('open').val() === true || data.child('uid').val() === auth.uid)) || (!newData.exists() && data.child('uid').val() === auth.uid && root.child('feria').child('cfg/phase').val() === 'lobby'))",
+     ".validate": "newData.child('look').isString() && newData.child('look').val().length < 12"
+    }
+   },
+   "plays": {
+    "$p": {
+     "$d": {
+      "$n": {
+       ".write": "auth != null && root.child('feria').child('players/'+$p+'/uid').val() === auth.uid && !data.exists() && newData.exists() && root.child('feria').child('cfg/phase').val() === 'play' && now < root.child('feria').child('cfg/startAt').val() + root.child('feria').child('cfg/min').val() * 60000 + 120000 && $d.matches(/^(atrapa|tiro|gorros|torre)$/) && ($n === '1' || ($n === '2' && data.parent().child('1').exists()) || ($n === '3' && data.parent().child('2').exists())) && newData.parent().parent().parent().parent().child('wallet/'+$p+'/le').val() === $d+'/'+$n",
+       ".validate": "(newData.child('c').val() === 10 || newData.child('c').val() === 11 || newData.child('c').val() === 12) && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 1000 && newData.child('t').val() === now"
+      }
+     }
+    }
+   },
+   "wallet": {
+    "$p": {
+     ".write": "auth != null && root.child('feria').child('players/'+$p+'/uid').val() === auth.uid && newData.exists() && newData.child('e').isNumber() && (((newData.child('sp').exists() ? newData.child('sp').val() : 0) === (data.child('sp').exists() ? data.child('sp').val() : 0) && newData.child('le').isString() && !root.child('feria').child('plays/'+$p+'/'+newData.child('le').val()+'/c').exists() && newData.parent().parent().child('plays/'+$p+'/'+newData.child('le').val()+'/c').isNumber() && newData.child('e').val() === (data.child('e').exists() ? data.child('e').val() : 0) + newData.parent().parent().child('plays/'+$p+'/'+newData.child('le').val()+'/c').val()) || (newData.child('e').val() === (data.child('e').exists() ? data.child('e').val() : 0) && newData.child('ls').isString() && !root.child('feria').child('buys/'+$p+'/'+newData.child('ls').val()+'/p').exists() && newData.parent().parent().child('buys/'+$p+'/'+newData.child('ls').val()+'/p').isNumber() && (newData.child('sp').exists() ? newData.child('sp').val() : 0) === (data.child('sp').exists() ? data.child('sp').val() : 0) + newData.parent().parent().child('buys/'+$p+'/'+newData.child('ls').val()+'/p').val() && (newData.child('sp').exists() ? newData.child('sp').val() : 0) <= newData.child('e').val() + (10 - newData.child('e').val() % 10) % 10))"
+    }
+   },
+   "buys": {
+    "$p": {
+     "$i": {
+      "$k": {
+       ".write": "auth != null && root.child('feria').child('players/'+$p+'/uid').val() === auth.uid && !data.exists() && newData.exists() && root.child('feria').child('cfg/phase').val() === 'play' && $i.matches(/^(sobre|dulce|b1|b2|b3)$/) && ($k === '1' || ($k === '2' && data.parent().child('1').exists()) || ($k === '3' && data.parent().child('2').exists()) || ($k === '4' && data.parent().child('3').exists()) || ($k === '5' && data.parent().child('4').exists())) && (($k === '1' && root.child('feria').child('cfg/items/'+$i+'/l').val() >= 1) || ($k === '2' && root.child('feria').child('cfg/items/'+$i+'/l').val() >= 2) || ($k === '3' && root.child('feria').child('cfg/items/'+$i+'/l').val() >= 3) || ($k === '4' && root.child('feria').child('cfg/items/'+$i+'/l').val() >= 4) || ($k === '5' && root.child('feria').child('cfg/items/'+$i+'/l').val() >= 5)) && newData.child('p').val() === root.child('feria').child('cfg/items/'+$i+'/p').val() && newData.child('num').val() === (root.child('feria').child('sold/'+$i+'/c').exists() ? root.child('feria').child('sold/'+$i+'/c').val() : 0) + 1 && newData.child('num').val() <= root.child('feria').child('cfg/items/'+$i+'/s').val() && newData.parent().parent().parent().parent().child('sold/'+$i+'/c').val() === newData.child('num').val() && newData.parent().parent().parent().parent().child('sold/'+$i+'/by').val() === $p+'/'+$i+'/'+$k && newData.parent().parent().parent().parent().child('wallet/'+$p+'/ls').val() === $i+'/'+$k",
+       ".validate": "newData.child('t').val() === now"
+      }
+     }
+    }
+   },
+   "sold": {
+    "$i": {
+     ".write": "auth != null && newData.child('c').isNumber() && newData.child('c').val() === (data.child('c').exists() ? data.child('c').val() : 0) + 1 && newData.child('by').isString() && !root.child('feria').child('buys/'+newData.child('by').val()+'/num').exists() && newData.parent().parent().child('buys/'+newData.child('by').val()+'/num').val() === newData.child('c').val() && newData.child('by').val().contains('/'+$i+'/')"
+    }
+   },
+   "raffle": {
+    "$r": {
+     "commit": {
+      "$p": {
+       ".write": "auth != null && root.child('feria').child('players/'+$p+'/uid').val() === auth.uid && !data.exists() && newData.exists() && root.child('feria').child('raffle/'+$r+'/stage').val() === 'commit' && now < root.child('feria').child('raffle/'+$r+'/endAt').val() + 2000",
+       ".validate": "newData.child('h').isString() && newData.child('h').val().length === 64"
+      }
+     },
+     "reveal": {
+      "$p": {
+       ".write": "auth != null && root.child('feria').child('players/'+$p+'/uid').val() === auth.uid && !data.exists() && newData.exists() && root.child('feria').child('raffle/'+$r+'/stage').val() === 'reveal' && root.child('feria').child('raffle/'+$r+'/commit/'+$p).exists()",
+       ".validate": "newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 100 && newData.child('n').val() % 1 === 0 && newData.child('s').isString() && newData.child('s').val().length < 40"
+      }
+     }
+    }
+   }
+  }
+ }
+}
