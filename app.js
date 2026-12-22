@@ -37,7 +37,7 @@ function hud(){
 const mono=(p,o={},c='')=>`<div class="m ${p===cur?'yoo':''} ${c}">${monito(look(p),o)}<b>${esc(Q.name(S,p))}</b></div>`;
 
 const V={
- cerrada(){set(app,`<div class="centro"><h1 class="sombra">Feria navideña</h1><p class="sombra">${db.online()?'La feria todavía no abre. Espera tantito.':'Buscando conexión…'}</p><button class="sec" data-go="#panel">Soy el organizador</button></div>`)},
+ cerrada(){set(app,`<div class="centro"><h1 class="sombra">Feria navideña</h1><p class="placa">${db.online()?'La feria todavía no abre. Espera tantito.':'Buscando conexión…'}</p><button class="sec" data-go="#panel">Soy el organizador</button></div>`)},
  nombres(){
     set(app,`<div style="text-align:center;margin-bottom:16px"><h1 class="sombra">Feria navideña</h1></div><div class="papel"><h2>¿Quién eres?</h2><p class="nota">Toca tu nombre para entrar.</p><div class="nombres">${listaNombres()}</div>${S.cfg.join?'':'<p class="nota" style="margin-top:12px">El juego ya empezó. Si tu nombre no se puede tocar, pídele al organizador que te deje entrar.</p>'}</div><p style="text-align:center;margin-top:18px"><button class="sec" data-go="#panel">Soy el organizador</button></p>`);
  },
@@ -161,7 +161,7 @@ function confeti(){
 }
 /* ---- Panel del organizador ---- */
 function panel(){
- if(!isAdm()){set(app,`<div class="centro"><h1 class="sombra">Panel</h1><p class="sombra">Entra con tu cuenta de Google.</p><button class="xl" data-login="1">Entrar con Google</button><button class="sec" data-go="#">Volver al juego</button></div>`);return}
+ if(!isAdm()){set(app,`<div class="centro"><h1 class="sombra">Panel</h1><p class="placa">Entra con tu cuenta de Google.</p><button class="xl" data-login="1">Entrar con Google</button><button class="sec" data-go="#">Volver al juego</button></div>`);return}
  if(!$('p1'))app.innerHTML='<div class="fila" style="justify-content:space-between;margin-bottom:12px"><h1 class="sombra">Panel</h1><button class="sec" data-go="#">Ir al juego</button></div><div class="papel" id="p1"></div><div class="papel" id="p2"></div><div class="papel" id="p3"></div><div class="papel" id="p4"></div><div class="papel" id="p5"></div>';
  const C=S.cfg||CFG0(),f=C.phase,N=S.names||{},P=S.players||{},n=Object.keys(N).length,en=Object.keys(P).filter(p=>N[p]&&!P[p].open).length,tn=now(),min=Math.max(0,Math.ceil((Q.end(S)-tn)/6e4)),B=(k,t,c='')=>`<button class="${c}" data-adm="${k}">${confirmar===k?'¿Seguro? Toca otra vez':t}</button>`;
  let h='';
@@ -258,11 +258,11 @@ try{let wl;const w=async()=>{try{wl=await navigator.wakeLock?.request('screen')}
 
 (async()=>{
  cover($('fondo'));
- try{db=window.FERIA&&!location.hash.startsWith('#prueba')?await fireDB(window.FERIA):localDB()}catch(e){console.warn(e);set(app,'<div class="centro"><h1 class="sombra">Sin conexión</h1><p class="sombra">Revisa tu internet y vuelve a cargar la página.</p></div>');return}
+ try{db=window.FERIA&&!location.hash.startsWith('#prueba')?await fireDB(window.FERIA):localDB()}catch(e){console.warn(e);set(app,'<div class="centro"><h1 class="sombra">Sin conexión</h1><p class="placa">Revisa tu internet y vuelve a cargar la página.</p></div>');return}
  let first=true;db.on(s=>{S=s||{};
   if(db.demo&&!S.cfg){S.cfg={...CFG0(),items:escenario(CFG0().items,20)};S.names=Object.fromEntries(FICT.map((n,i)=>['p'+pad(i+1),n]));db.update({cfg:S.cfg,names:S.names});return}
   render();if(sheet)hoja(sheet);if(first&&S.cfg){first=false;cola()}});
  setInterval(()=>{if(!screen)return;hud();etapas();const t=$('rt'),R=S.raffle?.[S.cfg?.raf];if(t&&R)t.textContent=Math.max(0,Math.ceil((R.endAt-now())/1000));if(++bn%2)botTick();if(bn%20===0&&!game&&screen!=='juego')render()},500);
- window.FERIA_T={get S(){return S},db:()=>db,W,Q,pasos,adm,runGame};
+ if(db.demo||location.search.includes('dev'))window.FERIA_T={get S(){return S},db:()=>db,W,Q,pasos,adm,runGame};
 })();
 }

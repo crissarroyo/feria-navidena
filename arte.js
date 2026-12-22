@@ -32,7 +32,7 @@ function scene(b,plain){
 }
 function cover(cv,plain){ /* llena un canvas de cualquier forma con la escena */
  const r=cv.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,r.width*q);cv.height=Math.max(1,r.height*q);
- const b=cv.getContext('2d'),s=Math.max(cv.width/560,cv.height/760);
+ const b=cv.getContext('2d'),s=Math.max(cv.width/1180,cv.height/760);
  b.setTransform(s,0,0,s,cv.width/2-180*s,cv.height-(560)*s);scene(b,plain);
 }
 const GCOL=[['#d8263f','#fff1c9'],['#1c7a5c','#ffd9df'],['#2b62b8','#fff'],['#e2762b','#fff1c9'],['#c2418a','#fff']];

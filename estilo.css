@@ -16,6 +16,7 @@ main{max-width:620px;margin:auto;min-height:100%;padding:calc(76px + var(--t)) 1
 main.solo{padding-top:calc(24px + var(--t));padding-bottom:calc(24px + var(--b))}
 .centro{min-height:70vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px}
 .sombra{text-shadow:0 2px 0 var(--night),0 0 14px #0b2240aa}
+.placa{background:#0b2240d9;border-radius:14px;padding:8px 16px}
 .papel{background:var(--paper);color:var(--ink);border-radius:22px;padding:16px}
 .papel+.papel{margin-top:14px}
 .nota{color:var(--soft);font-size:14.5px}
