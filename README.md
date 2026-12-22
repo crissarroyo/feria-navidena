@@ -7,4 +7,4 @@ Juego web para una noche: lobby, cuatro puertas con juegos, moneditas, tiendita,
 - `datos.js`: moneditas, canjes y rifa.
 - `database.rules.json`: reglas de Firebase Realtime Database. Antes de publicarlas hay que cambiar `CORREO_DEL_ADMINISTRADOR`.
 
-Modo de prueba, con jugadores simulados y sin tocar la base: agregar `#prueba` a la dirección.
+Modo de prueba, con jugadores simulados y sin tocar la base: agregar `?prueba` a la dirección. Al cambiar un archivo, subir el número `?v=` en `index.html` para que los celulares lo tomen.

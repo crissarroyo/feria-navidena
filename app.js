@@ -235,7 +235,7 @@ async function botsYa(){for(const p of bots()){for(let i=0;i<12;i++)await bplay(
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b){if(e.target===$('hoja'))hoja(null);return}const d=b.dataset;
  if(b.id==='hy')return hoja('perfiles');
- if(d.go!==undefined){if(d.go[0]==='#'){if(game){game.stop();game=null;view='puertas'}location.hash=d.go==='#'?'':d.go;if(d.go==='#')history.replaceState(null,'',location.pathname);return render()}if(game){game.stop();game=null}view=d.go;confirmar='';screen=screen==='juego'?'x':screen;return render()}
+ if(d.go!==undefined){if(d.go[0]==='#'){if(game){game.stop();game=null;view='puertas'}location.hash=d.go==='#'?'':d.go;if(d.go==='#')history.replaceState(null,'',location.pathname+location.search);return render()}if(game){game.stop();game=null}view=d.go;confirmar='';screen=screen==='juego'?'x':screen;return render()}
  if(d.name){if(confirmar!==d.name){confirmar=d.name;document.querySelectorAll('[data-name]').forEach(x=>{if(!x.disabled)x.innerHTML=esc(Q.name(S,x.dataset.name))});b.innerHTML='¿Eres '+esc(Q.name(S,d.name))+'?<br><small>Toca otra vez</small>';return}
   confirmar='';if(await doit({['players/'+d.name]:{uid:db.uid(),look:S.players?.[d.name]?.look||randLook(),t:TS}})){cur=d.name;LS.set('cur',cur);hoja(null);render()}return}
  if(d.look!==undefined){const l=look(cur).split('-').map(Number),m=[4,5,5,6];l[d.look]=(l[d.look]+1)%m[d.look];return doit({['players/'+cur+'/look']:l.join('-')})}
@@ -258,7 +258,7 @@ try{let wl;const w=async()=>{try{wl=await navigator.wakeLock?.request('screen')}
 
 (async()=>{
  cover($('fondo'));
- try{db=window.FERIA&&!location.hash.startsWith('#prueba')?await fireDB(window.FERIA):localDB()}catch(e){console.warn(e);set(app,'<div class="centro"><h1 class="sombra">Sin conexión</h1><p class="placa">Revisa tu internet y vuelve a cargar la página.</p></div>');return}
+ try{db=window.FERIA&&!location.hash.startsWith('#prueba')&&!location.search.includes('prueba')?await fireDB(window.FERIA):localDB()}catch(e){console.warn(e);set(app,'<div class="centro"><h1 class="sombra">Sin conexión</h1><p class="placa">Revisa tu internet y vuelve a cargar la página.</p></div>');return}
  let first=true;db.on(s=>{S=s||{};
   if(db.demo&&!S.cfg){S.cfg={...CFG0(),items:escenario(CFG0().items,20)};S.names=Object.fromEntries(FICT.map((n,i)=>['p'+pad(i+1),n]));db.update({cfg:S.cfg,names:S.names});return}
   render();if(sheet)hoja(sheet);if(first&&S.cfg){first=false;cola()}});
