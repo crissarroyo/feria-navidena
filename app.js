@@ -28,12 +28,11 @@ function render(){
 }
 function hud(){
  const h=$('hud'),n=$('nav'),show=cur&&['play','final'].includes(phase())&&screen!=='panel';h.hidden=!show;n.hidden=!(show&&screen!=='juego'&&(phase()==='play'||isAdm())||!cur&&isAdm()&&phase()==='final'&&screen!=='panel');
- if(!n.hidden)
  if(show){const m=Q.money(S,cur,now()),left=Math.max(0,Q.end(S)-now()),s=Math.ceil(left/1000),t=(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60),pl=DOORS.length*PER-Q.total(S,cur);
   if(!h.firstChild)h.innerHTML='<div class="coins">'+coinSvg+'<span id="hc"></span></div><div class="reloj" id="hr"></div><button class="yo" id="hy" aria-label="Cambiar de jugador"></button>';
   $('hc').textContent=m.have;set($('hr'),phase()==='final'?'Final<small>de la feria</small>':s?t+'<small>'+(pl>0?pl+(pl===1?' partida':' partidas'):'sin partidas')+'</small>':'0:00<small>se acabó el tiempo</small>');$('hr').classList.toggle('fin',phase()==='play'&&s<600);
-  set($('hy'),monito(look(cur))+'<span>'+esc(Q.name(S,cur))+'</span>');
-  set(n,(phase()==='final'?[['puertas','Rifas']]:[['puertas','Puertas'],['tienda','Tiendita'],['ladder','Ladder']]).concat(isAdm()?[['#panel','Panel']]:[]).map(([k,t])=>`<button data-go="${k}" aria-current="${phase()==='final'?k==='puertas':view===k}">${t}</button>`).join(''));}
+  set($('hy'),monito(look(cur))+'<span>'+esc(Q.name(S,cur))+'</span>');}
+  if(!n.hidden)set(n,(phase()==='final'?[['puertas','Rifas']]:[['puertas','Puertas'],['tienda','Tiendita'],['ladder','Ladder']]).concat(isAdm()?[['#panel','Panel']]:[]).map(([k,t])=>`<button data-go="${k}" aria-current="${phase()==='final'?k==='puertas':view===k}">${t}</button>`).join(''));
 }
 const mono=(p,o={},c='')=>`<div class="m ${p===cur?'yoo':''} ${c}">${monito(look(p),o)}<b>${esc(Q.name(S,p))}</b></div>`;
 
