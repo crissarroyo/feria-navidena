@@ -4,7 +4,7 @@ const NOMBRE={sobre:'Sobre negro',dulce:'Bolsita de dulces',b1:'Boleto rifa chic
 const SOBRES=40;
 const CFG0=()=>({phase:'lobby',min:60,join:true,items:{sobre:{p:30,l:2,s:SOBRES},dulce:{p:20,l:1,s:25},b1:{p:10,l:3,s:69},b2:{p:20,l:3,s:69},b3:{p:30,l:3,s:69}},gift:{b1:'Regalo chico',b2:'Regalo mediano',b3:'Regalo grande'}});
 /* Escenario según cuántos son: si no alcanzan 2 sobres por persona, empieza en 1 */
-const escenario=(it,n)=>({...it,sobre:{...it.sobre,l:it.sobre.s>=n*2?2:1},b1:{...it.b1,s:n*3},b2:{...it.b2,s:n*3},b3:{...it.b3,s:n*3}});
+const escenario=(it,n,t=n)=>({...it,sobre:{...it.sobre,l:it.sobre.s>=n*2?2:1},b1:{...it.b1,s:t*3},b2:{...it.b2,s:t*3},b3:{...it.b3,s:t*3}});
 const up10=v=>Math.ceil(v/10)*10,TS={'.sv':'timestamp'};
 const Q={
  name:(S,p)=>(S.names||{})[p]||'?',
@@ -20,7 +20,8 @@ const Q={
  tickets(S,r){const a=[];for(const p in S.buys||{})for(const b of Object.values(S.buys[p][r]||{}))a[b.num-1]=p;return a},
  result(S,r){ /* suma de los números revelados que coinciden con su sello */
   const R=S.raffle?.[r]||{},l=[];for(const p of Object.keys(R.commit||{}).sort()){const v=R.reveal?.[p];if(v&&sha256(p+'|'+v.n+'|'+v.s)===R.commit[p].h)l.push({p,n:v.n})}
-  const sum=l.reduce((a,x)=>a+x.n,0),t=Q.tickets(S,r),N=t.length;return{l,sum,t,N,win:N&&sum?(sum-1)%N+1:0}},
+  /* N se congela al girar: reabrir la tienda después no cambia al ganador */
+  const sum=l.reduce((a,x)=>a+x.n,0),t=Q.tickets(S,r).slice(0,R.N??1e9),N=t.length;return{l,sum,t,N,win:N&&sum?(sum-1)%N+1:0}},
 };
 /* Cada acción arma un solo paquete de cambios que la base acepta completo o rechaza completo */
 const W={

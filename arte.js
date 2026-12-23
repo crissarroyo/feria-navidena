@@ -30,8 +30,8 @@ function scene(b,plain){
  for(const[x,s]of[[-150,92],[-30,88],[30,96],[336,104],[410,90],[520,96]])pine(b,x,428,s,'#14614a','#f4f8ff')}
  hill('#f7fbff',[444,440,438,442,440,442,444]);hill('#d5e4f1',[512,506,500,506,502,506,512]);
 }
-function cover(cv,plain){ /* llena un canvas de cualquier forma con la escena */
- const r=cv.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,r.width*q);cv.height=Math.max(1,r.height*q);
+function cover(cv,plain){ /* llena un canvas de cualquier forma con la escena; el alto queda fijo en px */
+ cv.style.height='';const r=cv.getBoundingClientRect(),q=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,r.width*q);cv.height=Math.max(1,r.height*q);cv.style.height=r.height+'px';
  const b=cv.getContext('2d'),s=Math.max(cv.width/1150,cv.height/760);
  b.setTransform(s,0,0,s,cv.width/2-180*s,cv.height-(560)*s);scene(b,plain);
 }

@@ -13,9 +13,9 @@ class Base{
 class Atrapa extends Base{
  constructor(){super();this.x=180;this.to=180;this.d=.3;this.next=.3;this.it=[];this.score=0;this.got=0;this.miss=0;this.shake=0}
  step(dt){
-  this.tick(dt);const T=25,k=this.t/T,mv=720*dt;this.x+=clamp(this.to-this.x,-mv,mv);this.next-=dt;
-  if(this.next<=0&&this.t<T-1){const r=Math.random();this.it.push({k:r<.12?1:r<.34?2:0,x:28+Math.random()*304,y:-24,h:Math.floor(Math.random()*4),a:Math.random()*.5-.25});this.next=.6-.24*this.d-.1*k}
-  const v=220+230*this.d+130*k,Y=470;
+  this.tick(dt);const T=20,k=this.t/T,mv=780*dt;this.x+=clamp(this.to-this.x,-mv,mv);this.next-=dt;
+  if(this.next<=0&&this.t<T-1){const r=Math.random();this.it.push({k:r<.12?1:r<.34?2:0,x:28+Math.random()*304,y:-24,h:Math.floor(Math.random()*4),a:Math.random()*.5-.25});this.next=.54-.22*this.d-.09*k}
+  const v=265+260*this.d+150*k,Y=470;
   for(const o of this.it){o.y+=v*(o.k===1?1.2:1)*dt;
    if(!o.z&&o.y>Y-28&&o.y<Y+16&&Math.abs(o.x-this.x)<46){o.z=1;
     if(o.k===2){this.score=Math.max(0,this.score-15);this.d-=.05;this.shake=.25;this.pop(o.x,Y-44,'-15','#fff');buzz(60)}
@@ -27,11 +27,11 @@ class Atrapa extends Base{
   c.save();if(this.shake)c.translate(Math.sin(this.shake*60)*4,0);
   for(const o of this.it){if(o.k===2)drawCoal(c,o.x,o.y,o.a);else if(o.k===1){c.fillStyle='#ffe99055';c.beginPath();c.arc(o.x,o.y,27,0,TAU);c.fill();drawGift(c,o.x,o.y,o.a,'#ffc21f','#c4122d')}else drawGift(c,o.x,o.y,o.a,...GCOL[o.h])}
   drawSled(c,this.x,470);this.drawFx(c);c.restore();
-  label(c,this.score,16,40,30,'#fff','left');const s=Math.max(0,Math.ceil(25-this.t));label(c,s+' s',344,40,30,s<11?'#ffc93c':'#fff','right');
+  label(c,this.score,16,40,30,'#fff','left');const s=Math.max(0,Math.ceil(20-this.t));label(c,s+' s',344,40,30,s<11?'#ffc93c':'#fff','right');
  }
  down(x){this.to=clamp(x,30,330)}move(x){this.to=clamp(x,30,330)}
  key(d){this.to=clamp(this.x+d*70,30,330)}
- result(){const r=this.got/Math.max(1,this.got+this.miss);return{pts:Math.min(1000,Math.round(this.score*1.4)),extra:this.got<5?0:r>=.8?2:r>=.5?1:0,txt:this.got+' regalos atrapados'}}
+ result(){const r=this.got/Math.max(1,this.got+this.miss);return{pts:Math.min(1000,Math.round(this.score*1.6)),extra:this.got<5?0:r>=.8?2:r>=.5?1:0,txt:this.got+' regalos atrapados'}}
 }
 /* 2. Tiro navideño: deslizas para lanzar; la velocidad decide la distancia */
 const ROWS=[{y:372,s:1,v:.55,a:112,p:60},{y:282,s:.8,v:.8,a:104,p:100},{y:204,s:.62,v:1.1,a:92,p:140}];
