@@ -41,7 +41,7 @@ function hud(){
   set($('hy'),monito(look(cur))+'<span>'+esc(Q.name(S,cur))+'</span>');}
   if(!n.hidden)set(n,(phase()==='final'?[['puertas','Rifas']]:[['puertas','Puertas'],['tienda','Tiendita'],['ladder','Ladder']]).concat(isAdm()?[['#panel','Panel']]:[]).map(([k,t])=>`<button data-go="${k}" aria-current="${phase()==='final'?k==='puertas':view===k}">${t}</button>`).join(''));
 }
-const mono=(p,o={},c='')=>`<div class="m ${p===cur?'yoo':''} ${c}">${monito(look(p),o)}<b>${esc(Q.name(S,p))}</b></div>`;
+const mono=(p,o={},c='')=>`<div class="m ${p===cur?'yoo':''} ${c}">${monito(look(p),o)}<b>${esc(Q.name(S,p))}</b>${o.tk?`<i style="background:${o.co}">${o.tk}</i>`:''}</div>`;
 
 const V={
  cerrada(){set(app,`<div class="centro"><h1 class="sombra">Feria navideña</h1><p class="placa">${db.online()?'La feria todavía no abre. Espera tantito.':'Buscando conexión…'}</p><button class="sec" data-go="#panel">Soy el organizador</button></div>`)},
@@ -123,8 +123,11 @@ function hoja(modo){sheet=modo;const h=$('hoja');h.hidden=!modo;if(!modo){h.inne
 /* ---- Rifa ---- */
 function pasos(sum){ /* de 100 en 100, luego de 20 en 20 y al final uno por uno */
  const a=[];let v=0,t=0;const add=(n,d,k)=>{a.push({t,d,a:v,b:v+n,k});v+=n;t+=d};
- while(sum-v>120)add(100,.42,0);while(sum-v>=30)add(20,.6,1);const r=sum-v;for(let i=0;i<r;i++)add(1,.2+.45*Math.pow((i+1)/r,3),2);return{a,t};
+ while(sum-v>120)add(100,.42,0);while(sum-v>=30)add(20,.6,1);const r=sum-v;for(let i=0;i<r;i++)add(1,.2+.7*Math.pow((i+1)/r,4),2);return{a,t};
 }
+/* Cada persona lleva su propio color en la ruleta; lo de este celular siempre va en dorado */
+const TONO=['#f7b8a8','#b9d0f5','#cfe3a0','#e3c6f2','#9fd9d6','#f6cfa6','#f3bfd6','#a9d8b4','#c9cede','#e2cba4','#c4bdf2','#e9e3d6'],lista=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a.at(-1):a.join('');
+function colores(t){const m={},my=new Set(mis());let n=0;t.forEach((p,i)=>{if(!m[p]){if(my.has(p))m[p]='#ffc93c';else{let c=TONO[n%12];if(i&&m[t[i-1]]===c)c=TONO[++n%12];m[p]=c;n++}}});return m}
 const CC=['#ffc93c','#ff8f5a','#8fd6b8','#9cc4ff','#ffa3c4'];
 /* Cada celular voltea su número aunque esté en otra pantalla */
 const env={};function revela(){
@@ -133,40 +136,71 @@ const env={};function revela(){
 }
 function rifa(){
  const r=S.cfg.raf,R=S.raffle[r],P=Object.keys(S.players||{}).filter(p=>S.names[p]&&S.players[p].uid).sort();
- if(!$('ra'))app.innerHTML='<div class="rifa"><h2 class="sombra" id="ra"></h2><p class="sombra" id="rm"></p><p id="re" hidden><button class="sec" data-go="nombres">Elegir mi nombre</button></p><div id="rc"></div><div class="plaza" id="rp"></div></div>';
+ if(!$('ra'))app.innerHTML='<div class="rifa"><h2 class="sombra" id="ra"></h2><p id="rm"></p><p id="re" hidden><button class="sec" data-go="nombres">Elegir mi nombre</button></p><div id="rc"></div><p class="sombra" id="rh"></p><div class="plaza" id="rp"></div></div>';
  if($('ra')._id!==R.id){$('ra')._id=R.id;scrollTo(0,0)}
  $('ra').textContent='Rifa: '+S.cfg.gift[r];
- const mb=mis().flatMap(p=>Q.mine(S,p,r).map(x=>x.num));$('rm').textContent=mb.length?(mb.length>1?'Tus boletos: ':'Tu boleto: ')+mb.join(', '):cur?'No compraste boletos, pero tu número también cuenta':'Estás viendo la rifa';$('re').hidden=!!cur;
+ const tk=Q.tickets(S,r),co=colores(tk),de=p=>Q.mine(S,p,r).map(x=>x.num).sort((a,b)=>a-b),yo=mis().filter(p=>de(p).length),gira=R.stage==='spin';
+ $('rm').className=yo.length?'mios':'sombra';$('rm').textContent=yo.length?(mis().length>1?yo.map(p=>Q.name(S,p)+': '+lista(de(p))).join(' · '):(de(cur).length>1?'Tus boletos: ':'Tu boleto: ')+lista(de(cur))):cur?'No compraste boletos, pero tu número también cuenta':'Estás viendo la rifa';$('rm').hidden=gira&&!!rif?.ru;
+ $('rh').textContent=tk.length===1?'Quién trae el boleto':'Quién trae los '+tk.length+' boletos';$('rh').hidden=gira&&!!rif?.ru;const tj=p=>({tk:de(p).join(', '),co:co[p]});$('re').hidden=!!cur;
  if(R.stage!=='spin'){
   if(rif?.raf){cancelAnimationFrame(rif.raf);rif=null;document.querySelector('.conf')?.remove()}
   app.querySelectorAll('.gano').forEach(x=>x.remove());
   const f=mis().filter(p=>!R.commit?.[p]);
   set($('rc'),R.stage==='commit'?`<p class="suma" id="rt"></p>${f.length&&now()<R.endAt+900?`<div class="papel"><p><b>${mis().length>1?esc(Q.name(S,f[0]))+', escribe':'Escribe'} un número del 1 al 100</b></p><form class="num" data-p="${f[0]}"><input id="nu" type="number" inputmode="numeric" min="1" max="100" autocomplete="off" aria-label="Número del 1 al 100"><button>Listo</button></form><p class="nota" style="margin-top:8px">Se suman los de todos y la luz avanza esos pasos. Donde pare, gana.</p></div>`:now()>=R.endAt+900?'<p class="sombra"><b>Se acabó el tiempo. Esperando al organizador.</b></p>':cur?'<p class="sombra"><b>Tu número ya está sellado. Nadie lo ve hasta que se volteen todas.</b></p>':'<p class="sombra"><b>Todos están escribiendo su número.</b></p>'}`:'<p class="suma sombra" style="font-size:32px;line-height:1.8">Volteando pizarras…</p>');
-  setL($('rp'),P.map(p=>[p,mono(p,{slate:R.commit?.[p]?'?':''})]));segs();return}
- if(!rif||rif.id!==R.id){const o=Q.result(S,r);if(rif?.raf)cancelAnimationFrame(rif.raf);app.querySelectorAll('.gano').forEach(x=>x.remove());rif={id:R.id,r,o,P,st:'',pa:pasos(o.sum)};$('rc')._h=$('rp')._h=null;const L=()=>{if(!rif||screen!=='rifa')return;girar();rif.raf=requestAnimationFrame(L)};L()}
+  setL($('rp'),P.map(p=>[p,mono(p,{slate:R.commit?.[p]?'?':'',...tj(p)})]));segs();return}
+ if(!rif||rif.id!==R.id){const o=Q.result(S,r);if(rif?.raf)cancelAnimationFrame(rif.raf);app.querySelectorAll('.gano').forEach(x=>x.remove());rif={id:R.id,r,o,P,co,tj,mio:o.t.map((p,i)=>mis().includes(p)?i:-1).filter(i=>i>=0),st:'',pa:pasos(o.sum)};$('rc')._h=$('rp')._h=null;const L=()=>{if(!rif||screen!=='rifa')return;girar();rif.raf=requestAnimationFrame(L)};L()}
 }
 const segs=()=>{const t=$('rt'),R=S.raffle?.[S.cfg?.raf];if(!t||!R)return;const q=R.endAt-now();t.textContent=Math.max(0,Math.ceil(q/1000));const i=$('nu');if(i&&q<=0&&+i.value>=1&&+i.value<=100&&!i.form._ya)i.form.requestSubmit();if(i&&q<-1000)rifa()};
 function girar(){
  const{o,P,pa,r}=rif,R=S.raffle?.[r];if(!R)return;const t=Math.max(0,(now()-R.spinAt)/1000),per=.42,T1=o.l.length*per+1.4;
  if(!o.win){if(rif.st!=='n'){rif.st='n';set($('rc'),'<p class="suma">Sin ganador</p><p class="sombra">Faltaron números o boletos. El organizador puede repetirla.</p>')}return}
  if(t<T1){const k=Math.min(o.l.length,Math.floor(t/per)),vis=new Map(o.l.slice(0,k).map(x=>[x.p,x.n]));
-  if(rif.st!=='s'+k){rif.st='s'+k;set($('rc'),`<p class="sombra">Suma de todos</p><p class="suma sombra">${o.l.slice(0,k).reduce((a,x)=>a+x.n,0)}</p>`);setL($('rp'),P.map(p=>[p,mono(p,vis.has(p)?{slate:vis.get(p),lit:1}:{slate:o.l.some(x=>x.p===p)?'?':''})]))}return}
+  if(rif.st!=='s'+k){rif.st='s'+k;set($('rc'),`<p class="sombra">Suma de todos</p><p class="suma sombra">${o.l.slice(0,k).reduce((a,x)=>a+x.n,0)}</p>`);setL($('rp'),P.map(p=>[p,mono(p,vis.has(p)?{slate:vis.get(p),lit:1,...rif.tj(p)}:{slate:o.l.some(x=>x.p===p)?'?':'',...rif.tj(p)})]))}return}
  const u=t-T1;
- if(!$('ru')){$('rc')._h=null;set($('rc'),`<p class="sombra">La luz avanza <b>${o.sum}</b> pasos</p><p class="suma sombra" id="rs">0</p><div class="rueda"><canvas id="ru"></canvas></div>`);set($('rp'),'');const b=$('ru').getBoundingClientRect();$('ru').width=$('ru').height=b.width*Math.min(2,devicePixelRatio||1);rif.last=-1}
+ if(!$('ru')){$('rc')._h=null;set($('rc'),`<p class="sombra">La luz avanza <b>${o.sum}</b> pasos</p><p class="suma sombra" id="rs">0</p><div class="rueda"><canvas id="ru"></canvas></div><p class="cerca" id="rl"></p><canvas class="tira" id="ti"></canvas>`);set($('rp'),'');rif.ru=1;$('rm').hidden=$('rh').hidden=true;for(const x of[$('ru'),$('ti')]){const b=x.getBoundingClientRect(),q=Math.min(3,devicePixelRatio||1);x.width=b.width*q;x.height=b.height*q}rif.last=-1}
  let v=o.sum,k=2;for(const s of pa.a)if(u<s.t+s.d){const e=clamp((u-s.t)/s.d,0,1);v=s.k===2?s.a+(e>.55?1:0):s.a+(s.b-s.a)*e;k=s.k;break}
  const fin=u>=pa.t,sh=k===0&&!fin?Math.floor(v/100)*100:k===1&&!fin?Math.floor(v):Math.round(v),col=fin?'#ffc93c':k===0?CC[Math.floor(v/100)%5]:k===1?CC[Math.floor(v/20)%5]:'#ff7a2f';
- if(!fin||rif.st!=='fin'){$('rs').textContent=sh;$('rs').style.color=col;rueda($('ru'),o,v,col,fin||k===2,Math.max(0,v-(rif.pv??v)));rif.pv=v}
+ if(!fin||rif.st!=='fin'){$('rs').textContent=sh;$('rs').style.color=col;rueda($('ru'),o,v,col,fin||k===2,Math.max(0,v-(rif.pv??v)));rif.pv=v;cerca(v,fin||k===2,fin);tira($('ti'),v,fin||k===2)}
  if(fin&&rif.st!=='fin'&&u>pa.t+.7){rif.st='fin';const g=o.t[o.win-1],vu=Math.floor((o.sum-1)/o.N);
   const h=document.createElement('div');h.className='papel gano';h.innerHTML=`<h2>¡Ganó ${esc(Q.name(S,g))}!</h2>${mono(g)}<p>${esc(S.cfg.gift[r])}, boleto ${o.win}</p><details style="margin-top:8px"><summary>Ver la cuenta</summary><p class="nota">${o.l.map(x=>esc(Q.name(S,x.p))+' '+x.n).join(' + ')} = <b>${o.sum}</b>. Con ${o.N} boletos son ${vu} ${vu===1?'vuelta completa':'vueltas completas'} y ${o.sum-vu*o.N} pasos más: boleto ${o.win}.</p></details>${isAdm()&&(nx=>nx?`<button style="margin-top:12px" data-adm="rifa-${nx}">Lanzar la siguiente: ${esc(S.cfg.gift[nx])}</button>`:'')(RIFAS.find(x=>x>r&&!S.raffle?.[x]&&Q.sold(S,x)))||''}`;$('rp').before(h);buzz(200);if(u<pa.t+8)confeti();const ver=()=>h.isConnected&&h.scrollIntoView({block:'end',behavior:'smooth'});if(matchMedia('(prefers-reduced-motion:reduce)').matches)ver();else h.addEventListener('animationend',ver,{once:true})}
 }
+const LILA='px "Lilita One",sans-serif';
+/* Acomoda cada nombre en su rebanada: el tamaño más grande que quepa, en uno o dos renglones */
+function acomoda(c,o){
+ const a=TAU/o.N,m={};for(const p of new Set(o.t)){const n=Q.name(S,p),w=n.split(' '),op=[[n]];if(w.length>1)op.push([w[0],w.slice(1).join(' ')]);let b={s:0};
+  for(const l of op){c.font='100'+LILA;const u=Math.max(...l.map(x=>c.measureText(x).width))/100;let s=32;while(s>6&&!(168-u*s>=80&&(168-u*s)*Math.min(a,1.2)>=s*l.length*1.02))s-=.5;if(s>b.s*1.08)b={s,l}}m[p]=b}
+ return m;
+}
+function rebanada(c,o,i,color,sel){
+ const a=TAU/o.N,m=-Math.PI/2+i*a,p=o.t[i],mio=rif.mio.includes(i),{s,l}=rif.ac[p],R=sel||mio?195:187;
+ c.beginPath();c.moveTo(0,0);if(o.N>1)c.arc(0,0,R,m-a/2,m+a/2);else c.arc(0,0,R,0,TAU);c.closePath();c.fillStyle=color;c.fill();c.strokeStyle=sel?'#3a0b14':'#86091f';c.lineWidth=sel?4:o.N>40?1:1.8;c.stroke();
+ c.fillStyle='#3a0b14';c.textBaseline='middle';const iz=Math.cos(m)<-.01;
+ c.save();c.rotate(m);c.translate(168,0);if(iz)c.rotate(Math.PI);c.textAlign=iz?'left':'right';c.font=s+LILA;l.forEach((x,k)=>c.fillText(x,0,(k-(l.length-1)/2)*s+s*.05));c.restore();
+ c.save();c.rotate(m);c.translate(178,0);c.rotate(Math.sin(m)>.01?-Math.PI/2:Math.PI/2);c.textAlign='center';c.font='900 '+clamp(560/o.N,9,14)+'px Nunito,sans-serif';c.fillText(i+1,0,1);c.restore();
+}
 function rueda(cv,o,v,col,lento,sp){
- const c=cv.getContext('2d'),w=cv.width,R=w/2,N=o.N,a=TAU/N,my=new Set(mis()),pos=v<1?0:((v-1)%N+N)%N,on=Math.floor(pos+.001),cola=lento?1:Math.min(N,Math.max(3,Math.ceil(sp)+2)),luz=i=>{const j=(on-i+N)%N;return v>=1&&j<cola?1-j/cola:0};c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,w);c.translate(R,R);const k=R/200;c.scale(k,k);
- c.fillStyle='#86091f';c.beginPath();c.arc(0,0,198,0,TAU);c.fill();
- const f=clamp(620/N,9,30);
- for(let i=0;i<N;i++){const m=-Math.PI/2+i*a,me=my.has(o.t[i]),L=luz(i),sel=L===1;c.fillStyle=me?'#1f7f61':i%2?'#fffaf3':'#f3d9c9';c.beginPath();c.moveTo(0,0);c.arc(0,0,sel?192:184,m-a/2,m+a/2);c.closePath();c.fill();if(L){c.globalAlpha=L;c.fillStyle=col;c.fill();c.globalAlpha=1;if(sel&&lento){c.strokeStyle='#3a0b14';c.lineWidth=4;c.stroke()}}c.strokeStyle='#86091f55';c.lineWidth=1;c.stroke();
-  c.save();c.rotate(m);c.translate(N>45&&i%2?142:166,0);c.rotate(Math.PI/2);c.fillStyle=sel?'#3a0b14':me?'#fff':'#3a0b14';c.font=f+'px "Lilita One",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(i+1,0,0);c.restore()}
- c.fillStyle='#b5162f';c.beginPath();c.arc(0,0,92,0,TAU);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=5;c.stroke();
- c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='700 17px Nunito,sans-serif';if(lento)c.fillText('Boleto',0,-38);c.font='58px "Lilita One",sans-serif';c.fillStyle=col;if(lento)c.fillText(v<1?'–':on+1,0,4);else star(c,0,0,46,col);if(v>=1&&lento&&v===o.sum){c.font='900 16px Nunito,sans-serif';c.fillStyle='#fff';c.fillText(Q.name(S,o.t[on]),0,46,138)}
+ const c=cv.getContext('2d'),w=cv.width,N=o.N,k=w/400,on=v<1?0:Math.floor(((v-1)%N+N)%N+.001),cola=lento?1:Math.min(N,Math.max(3,Math.ceil(sp)+2)),luz=col==='#ffc93c'?lento?'#ff7a2f':'#ff5d5d':col;
+ if(!rif.base){rif.ac=acomoda(c,o);const b=rif.base=document.createElement('canvas');b.width=b.height=w;const d=b.getContext('2d');d.translate(w/2,w/2);d.scale(k,k);d.fillStyle='#86091f';d.beginPath();d.arc(0,0,198,0,TAU);d.fill();const f=o.t.map((_,i)=>i);for(const i of[...f.filter(i=>!rif.mio.includes(i)),...rif.mio])rebanada(d,o,i,rif.co[o.t[i]])}
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,w);c.drawImage(rif.base,0,0);c.translate(w/2,w/2);c.scale(k,k);
+ if(v>=1)for(let j=cola-1;j>=0;j--){const i=((on-j)%N+N)%N;c.globalAlpha=1-j/cola;rebanada(c,o,i,luz,!j&&lento);c.globalAlpha=1}
+ c.fillStyle='#b5162f';c.beginPath();c.arc(0,0,74,0,TAU);c.fill();c.strokeStyle='#ffc93c';c.lineWidth=5;c.stroke();
+ if(!lento||v<1){star(c,0,0,42,col);return}
+ const n=Q.name(S,o.t[on]),l=n.length>9&&n.includes(' ')?[n.slice(0,n.indexOf(' ')),n.slice(n.indexOf(' ')+1)]:[n];c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font='100'+LILA;const s=Math.min(l.length>1?25:34,126/(Math.max(...l.map(x=>c.measureText(x).width))/100));c.font=s+LILA;l.forEach((x,q)=>c.fillText(x,0,-10+(q-(l.length-1)/2)*s*1.02));c.fillStyle='#ffc93c';c.font='900 17px Nunito,sans-serif';c.fillText('boleto '+(on+1),0,l.length>1?32:24);
+}
+/* Renglón que dice cuáles son los tuyos y qué tan cerca va la luz */
+function cerca(v,lento,fin){
+ const e=$('rl'),{o,mio}=rif,N=o.N;if(!e)return;const varios=mis().length>1;let t='',x=0;
+ if(!lento||v<1)t=mio.length?(mio.length>1?'Los tuyos van en dorado: ':'El tuyo va en dorado: ')+lista(mio.map(i=>i+1)):cur?'No traes boletos en esta rifa':'¿Dónde parará la luz?';
+ else{const on=((v-1)%N+N)%N;if(!mio.length)t=fin?'¡Aquí paró!':'¿Dónde parará la luz?';else{const[d,i]=mio.map(i=>[(i-on+N)%N,i]).sort((a,b)=>a[0]-b[0])[0],q=varios?'El boleto de '+Q.name(S,o.t[i]):'Tu boleto';x=d<=3;t=fin?d?'¡Aquí paró!':'¡Paró en '+(varios?'el boleto de '+Q.name(S,o.t[i]):'tu boleto')+'!':d?`${x?'¡':''}${q} está a ${d} ${d===1?'paso':'pasos'}${x?'!':''}`:`¡La luz está en ${varios?'el boleto de '+Q.name(S,o.t[i]):'tu boleto'}!`;if(!d&&!fin&&rif.last!==v)buzz(45)}rif.last=v}
+ if(e.textContent!==t)e.textContent=t;e.classList.toggle('ya',!!x);
+}
+/* Los boletos pasan en grande cuando la luz ya va paso a paso */
+function tira(cv,v,lento){
+ const c=cv.getContext('2d'),k=cv.width/360,H=cv.height/k,N=rif.o.N,A=112;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,360,H);const ver=lento&&v>=1;
+ rif.sp=ver?rif.sp==null?v:rif.sp+(v-rif.sp)*.2:null;const s=ver?rif.sp:0,m=Math.round(s);
+ for(const j of[-2,2,-1,1,0]){const n=m+j,x=180+(n-s)*A,z=clamp(1-Math.abs(n-s)*.16,.7,1),i=((n-1)%N+N)%N,p=rif.o.t[i];if(ver&&n<1)continue;
+  c.save();c.translate(x,H/2);c.scale(z,z);c.globalAlpha=ver?clamp(1.1-Math.abs(n-s)*.16,.75,1):.85;c.beginPath();c.roundRect(-A/2+2,-31,A-4,62,12);c.fillStyle=ver?rif.co[p]:'#fffaf3';c.fill();if(ver&&n===v){c.strokeStyle='#ff7a2f';c.lineWidth=5;c.stroke()}
+  c.fillStyle='#3a0b14';c.textAlign='center';c.textBaseline='middle';if(ver){const t=Q.name(S,p);c.font='100'+LILA;c.font=Math.min(26,96/(c.measureText(t).width/100))+LILA;c.fillText(t,0,-7);c.font='900 14px Nunito,sans-serif';c.fillText('boleto '+(i+1),0,17)}else{c.font='32'+LILA;c.fillText('?',0,2)}c.restore()}
 }
 function confeti(){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const cv=document.createElement('canvas');cv.className='conf';cv.width=innerWidth;cv.height=innerHeight;document.body.append(cv);const c=cv.getContext('2d'),p=Array.from({length:130},()=>({x:Math.random()*cv.width,y:-Math.random()*cv.height*.6,v:140+Math.random()*200,s:6+Math.random()*8,c:CC[Math.floor(Math.random()*5)],a:Math.random()*6}));let l=performance.now(),t=0;
