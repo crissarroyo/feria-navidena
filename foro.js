@@ -2,7 +2,7 @@
 const Foro=(()=>{
  const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),set=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},cls=(e,c)=>{if(e.className!==c)e.className=c};
  const CAIDA=2.15; // segundos que tarda en caerse el escenario de dibujitos
- let S={},now=()=>Date.now(),suena=()=>{},F=null,carga=null,activo=false,T0=-1e9,lento=false,ul=0,salta=true,vez=0;
+ let S={},now=()=>Date.now(),suena=()=>{},F=null,carga=null,activo=false,T0=-1e9,lento=false,saliendo=false,ul=0,salta=true,vez=0;
  const hechos=new Set(),nom=p=>Q.name(S,p),io=k=>{k=Math.min(1,Math.max(0,k));return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2};
  /* Se arma antes de usarse, en un momento tranquilo, para que el cambio no se trabe */
  const prepara=()=>carga??=(async()=>{await Promise.all(['700','900'].map(w=>document.fonts.load(w+' 40px Montserrat','$¿'))).catch(()=>{});const m=await import('./foro3d.js?v=2'),f=m.creaForo($('f3'),{valores:MALETAS});await f.calienta();F=f})().catch(e=>{console.warn('foro 3D:',e?.message||e);$('foro').classList.add('plano')});
@@ -58,12 +58,12 @@ const Foro=(()=>{
  function plano(s){const v=s.v,x=n=>v.a.find(q=>q.n===n);set($('fplano'),`<div class="fv">${MALETAS.map(m=>`<i class="${s.vals[m]!==undefined?'no':''}">${pesos(m)}</i>`).join('')}</div><div class="fm">${Array.from({length:12},(_,i)=>i+1).map(n=>{const o=x(n),ve=o&&seg(o.t)>TMP.ve;return`<div class="${ve?'ab':''} ${s.sel===n||s.marca===n?'sel':''} ${v.m===n?'mio':''}">${ve?pesos(o.v):`<img src="objetos/maletin.webp?v=1" alt=""><b>${n}</b>`}</div>`}).join('')}</div>${s.pant?`<div class="fp"><small>${esc(s.pant.a)}</small><b>${esc(s.pant.b)}</b></div>`:s.ab?.final&&s.z>TMP.ve?`<div class="fp"><small>Maletín ${v.m}</small><b>${s.z>TMP.final?pesos(v.f):'?'}</b></div>`:''}`)}
  return{
   inicia(o){now=o.now;suena=o.suena},prepara,
-  entra(viene,ok){activo=true;salta=true;const z=$('set'),f=$('foro'),yo=++vez,si=()=>yo===vez&&ok();suena('foroTrae');const va=()=>{if(!si())return;f.hidden=false;
+  entra(viene,ok){activo=true;saliendo=false;salta=true;const z=$('set'),f=$('foro'),yo=++vez,si=()=>yo===vez&&ok();f.classList.remove('apaga');suena('foroTrae');const va=()=>{if(!si())return;f.hidden=false;
     if(!viene){T0=-1e9;z.hidden=true;return}const corta=!!Q.vas(S).e;T0=performance.now();z.className='tiembla';suena('foro',corta?'cruza':'entra',.95);setTimeout(()=>{if(si())z.className='cae'},950);setTimeout(()=>{if(si()){z.hidden=true;z.className='';if(corta)T0-=9000;f.classList.add('golpe');setTimeout(()=>f.classList.remove('golpe'),500)}},CAIDA*1000)};
    if(F||!viene){prepara();return va()}Promise.race([prepara(),new Promise(r=>setTimeout(r,9000))]).then(va)},
-  sale(pon){const yo=++vez,z=$('set'),f=$('foro');suena('cama',null,0);f.classList.add('apaga');setTimeout(()=>{if(yo!==vez)return;pon();z.hidden=false;z.className='sube';suena('telon')},520);setTimeout(()=>{if(yo!==vez)return;activo=false;f.hidden=true;f.classList.remove('apaga');z.className='';for(const i of['fcand','fgran','fmio','fres'])set($(i),'')},1500)},
-  pinta(n){S=n;if(!activo)return;const s=estado();textos(s);if(!F)sonidos(s);if($('foro').classList.contains('plano'))plano(s)},
-  cuadro(t){if(!activo||!F||$('foro').hidden||t-ul<(lento?240:15.2))return;const d=Math.min(.1,(t-ul)/1000);ul=t;const s=estado();sonidos(s);F.pinta(s,t/1000,d,salta);salta=false},
+  sale(pon){const yo=++vez,z=$('set'),f=$('foro');saliendo=true;suena('cama',null,0);f.classList.add('apaga');setTimeout(()=>{if(yo!==vez)return;pon();z.hidden=false;z.className='sube';suena('telon')},520);setTimeout(()=>{if(yo!==vez)return;activo=saliendo=false;suena('cama',null,0);f.hidden=true;f.classList.remove('apaga');z.className='';for(const i of['fcand','fgran','fmio','fres'])set($(i),'')},1500)},
+  pinta(n){S=n;if(!activo)return;const s=estado();textos(s);if(!F&&!saliendo)sonidos(s);if($('foro').classList.contains('plano'))plano(s)},
+  cuadro(t){if(!activo||!F||$('foro').hidden||t-ul<(lento?240:15.2))return;const d=Math.min(.1,(t-ul)/1000);ul=t;const s=estado();if(!saliendo)sonidos(s);F.pinta(s,t/1000,d,salta);salta=false},
   solo:()=>activo&&$('set').hidden,lento(x){lento=x},ocupada(){const v=Q.vas(S),d=seg(v.t);return(performance.now()-T0)/1000<11||d<(v.e==='final'?12:7)||!!v.sel},tres:()=>F,listo:()=>!!F||$('foro').classList.contains('plano'),
  };
 })();

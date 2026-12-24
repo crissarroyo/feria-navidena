@@ -43,10 +43,12 @@ const Tele=(()=>{
   return'rifa';
  }
  const CAM={plaza:330,feria:0,cierre:60,rifa:540,tombola:200,fin:0},BAJA={rifa:.12,feria:.6,tombola:.35,vas:0};
+ /* En el foro suena la de suspenso; con «Villancicos» siguen los villancicos bajitos, y con «Ninguna» solo los efectos */
+ const baja=e=>e==='vas'?S.cfg?.mf==='v'?.4:0:BAJA[e]??1;
  function escena(){
   const e=toca();if(e===esc0)return;const ant=esc0;esc0=e;const id=++cambio;cola.length=0;suena('calla');
   const pon=()=>{if(id!==cambio)return;document.querySelectorAll('.e').forEach(x=>x.classList.toggle('on',x.id==='e-'+e));camara(CAM[e]??0);$('abre').hidden=true;for(const i of['pg','fg','rg','ng'])$(i).replaceChildren();if(e!=='rifa')suelta();if(e!=='tombola')TB=null;E[e].entra?.();E[e].pinta()};
-  son?.baja(BAJA[e]??1);const mio=()=>id===cambio;
+  son?.baja(baja(e));const mio=()=>id===cambio;
   if(e==='vas'){$('telon').className='';if(!ant)pon();return Foro.entra(!!ant,mio)}
   if(ant==='vas')return Foro.sale(()=>{if(mio())pon()});
   if(e==='feria'&&ant==='plaza'){pon();apertura(id);return}
@@ -208,7 +210,7 @@ const Tele=(()=>{
   for(const q of B){c.save();c.translate(410+q.x,380+q.y);c.rotate(q.a);c.drawImage(q.im,-q.im.width/2,-q.im.height/2);c.restore()}c.drawImage(TB.vi,0,0);
  }
  /* La misma cuenta que enseña el panel */
- const musica=()=>{if(son?.lista&&S.cfg)son.lista(Q.son(S,now()))};
+ const musica=()=>{if(!son?.lista||!S.cfg)return;son.suspenso(!S.cfg.mf);son.baja(baja(esc0));son.lista(Q.son(S,now()));if(esc0&&esc0!=='vas')son.cama(null,0)};
  /* ---- Motor ---- */
  let ua=0;function cuadro(t){const d=Math.min(.05,(t-ua)/1000);ua=t;if(!Foro.solo()){nieve(t);pintaConf(d);gira();gtom(d)}Foro.cuadro(t);requestAnimationFrame(cuadro)}
  /* El foro se arma al llegar a la recta final, o a los pocos segundos si no está pasando nada */
@@ -216,7 +218,7 @@ const Tele=(()=>{
  const late=()=>{if(!S.cfg)return;escena();arma();if(!$('telon').className||esc0==='rifa')E[esc0]?.pinta();musica()};
  return{
   inicia(o){now=o.now;Foro.inicia({now:o.now,suena});cielo();requestAnimationFrame(cuadro);setInterval(late,200);document.fonts?.ready.then(()=>{if(R)R.base=null})},
-  sonido(s){son=s;son?.baja(BAJA[esc0]??1);musica()},
+  sonido(s){son=s;son?.baja(baja(esc0));musica()},
   recibe(n){const a=S;S=n;if(a.cfg&&esc0==='feria')novedades(a);late()},
   limpia(){cambio++;esc0='';cola.length=0;clearTimeout(lt);lt=0;$('letrero').className='';$('telon').className='';$('fe').replaceChildren();conf=[];suelta()},
   escena:()=>esc0,rifa:()=>R,
