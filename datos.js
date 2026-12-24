@@ -5,6 +5,8 @@ const SOBRES=40;
 const CFG0=()=>({phase:'lobby',min:60,join:true,items:{sobre:{p:30,l:2,s:SOBRES},dulce:{p:20,l:1,s:25},b1:{p:10,l:3,s:69},b2:{p:20,l:3,s:69},b3:{p:30,l:3,s:69}},gift:{b1:'Regalo chico',b2:'Regalo mediano',b3:'Regalo grande'}});
 /* Escenario según cuántos son: si no alcanzan 2 sobres por persona, empieza en 1 */
 const escenario=(it,n,t=n)=>({...it,sobre:{...it.sobre,l:it.sobre.s>=n*2?2:1},b1:{...it.b1,s:t*3},b2:{...it.b2,s:t*3},b3:{...it.b3,s:t*3}});
+/* Canciones para la tele: archivo, título, título en inglés y segundos. Melodías tradicionales, tocadas para la feria. */
+const CANCIONES=[['cascabeles','Cascabeles','Jingle Bells',88.9],['posada','Para pedir posada','',70.0],['entren','Entren, santos peregrinos','',69.9],['campana','Campana sobre campana','',95.2],['deseamos','Te deseamos feliz Navidad','We Wish You a Merry Christmas',53.2],['peces','Los peces en el río','',97.5],['noche','Noche de paz','',87.0],['alegria','Ya llegó la Navidad','Deck the Halls',71.9],['pinata','Dale, dale, dale','La piñata',66.2],['nino','Qué niño es este','Greensleeves',56.8],['nicolas','Viejito Nicolás','Jolly Old Saint Nicholas',75.2],['angeles','Ángeles cantando están','Gloria in excelsis',81.9],['mundo','Al mundo paz','Joy to the World',64.8],['noel','La primera Navidad','The First Noel',58.7],['wenceslao','El buen rey Wenceslao','Good King Wenceslas',83.3],['arbol','Oh, árbol de Navidad','O Tannenbaum',64.8],['descanse','Dios os dé paz, señores','God Rest Ye Merry',66.9],['adeste','Adeste fideles','O Come, All Ye Faithful',91.6],['heraldos','Escuchad el son triunfal','Hark! The Herald Angels Sing',81.8]],ENTRE=1;
 const up10=v=>Math.ceil(v/10)*10,TS={'.sv':'timestamp'};
 const Q={
  name:(S,p)=>(S.names||{})[p]||'?',
@@ -18,6 +20,14 @@ const Q={
  best:(S,p,d)=>Math.max(0,...Object.values(S.plays?.[p]?.[d]||{}).map(x=>x.s)),
  ladder:S=>Object.keys(S.players||{}).filter(p=>S.names?.[p]).map(p=>({p,t:DOORS.reduce((a,d)=>a+Q.best(S,p,d.id),0)})).sort((a,b)=>b.t-a.t||(a.p<b.p?-1:1)),
  tickets(S,r){const a=[];for(const p in S.buys||{})for(const b of Object.values(S.buys[p][r]||{}))a[b.num-1]=p;return a},
+ /* Número de la noche: el lugar en que quedó cada quien en la ladder */
+ num:(S,p)=>S.num?.[p]||0,
+ /* Reparte los números. Los que ya existen no cambian; quien llega tarde sigue después del último */
+ numeros(S){const u={};let m=Math.max(0,...Object.values(S.num||{}));for(const{p,t}of Q.ladder(S))if((t||S.players[p].uid)&&!S.num?.[p])u['num/'+p]=++m;return u},
+ /* Tómbola: q en el orden en que salieron, faltan los que siguen adentro */
+ tom(S,v){const T=S.tom||{},q=Object.entries(T[v]||{}).filter(x=>x[1]?.p).sort((a,b)=>a[0]-b[0]).map(([k,x])=>({k:+k,...x})),ya=new Set(q.map(x=>x.p)),todos=Object.keys(S.num||{}).filter(p=>S.names?.[p]).sort((a,b)=>S.num[a]-S.num[b]);return{q,u:q.at(-1),todos,faltan:todos.filter(p=>!ya.has(p)&&!T.x?.[p])}},
+ /* Qué canción va y en qué segundo: la tele y el panel sacan la misma cuenta */
+ son(S,now){const s=S.cfg?.son||{},n=CANCIONES.length,L=CANCIONES.map(c=>c[3]+ENTRE),T=L.reduce((a,b)=>a+b,0),on=s.on!==false;let i=Math.max(0,CANCIONES.findIndex(c=>c[0]===s.k)),t=((on?now:s.p||now)-(s.t||0))/1000;t=(t%T+T)%T;while(t>=L[i]){t-=L[i];i=(i+1)%n}return{i,t,on,v:s.v??70}},
  result(S,r){ /* suma de los números revelados que coinciden con su sello */
   const R=S.raffle?.[r]||{},l=[];for(const p of Object.keys(R.commit||{}).sort()){const v=R.reveal?.[p];if(v&&sha256(p+'|'+v.n+'|'+v.s)===R.commit[p].h)l.push({p,n:v.n})}
   /* N se congela al girar: reabrir la tienda después no cambia al ganador */

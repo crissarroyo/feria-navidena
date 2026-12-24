@@ -7,7 +7,9 @@ Juego web para una noche: lobby, cuatro puertas con juegos, moneditas, tiendita,
 - `ayuda.js`: guía de inicio, tutoriales y textos de ayuda.
 - `objetos/`: moneditas, tickets y premios en 3D con movimiento. `fuentes/`: tipografías.
 - `tele.html`, `tele.css`, `tele.js`, `tele-viva.js`, `sonido.js`: pantalla opcional para la tele. Solo lee la base.
-- `datos.js`: moneditas, canjes y rifa.
+- `musica/`: villancicos tradicionales, tocados para la feria. La lista y sus duraciones están en `datos.js` (`CANCIONES`).
+- `qr.js`: solo se carga al poner el QR del Wi-Fi en la tele. Ese QR se guarda en la computadora, nunca aquí.
+- `datos.js`: moneditas, canjes, rifa, número de la noche y tómbolas.
 - `database.rules.json`: reglas de Firebase Realtime Database. Antes de publicarlas hay que cambiar `CORREO_DEL_ADMINISTRADOR`.
 
-Modo de prueba, con jugadores simulados y sin tocar la base: agregar `?prueba` a la dirección. Al cambiar un archivo, subir el número `?v=` en `index.html` para que los celulares lo tomen.
+Modo de prueba, con jugadores simulados y sin tocar la base: agregar `?prueba` a la dirección (también en `tele.html?prueba`, en el mismo navegador). Al cambiar un archivo, subir el número `?v=` en `index.html` para que los celulares lo tomen.

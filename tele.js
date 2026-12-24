@@ -38,15 +38,15 @@ const Tele=(()=>{
  /* ---- Qué escena toca ---- */
  const acabo={}; // a qué hora terminó cada rifa, para no regresar a ella después de la despedida
  function toca(){
-  const f=S.cfg?.phase;if(f==='play')return'feria';if(f!=='final')return'plaza';const r=S.cfg.raf,x=S.raffle?.[r];if(!x)return'cierre';
+  const f=S.cfg?.phase;if(f==='play')return'feria';if(f!=='final')return'plaza';if(S.cfg.ver)return'tombola';const r=S.cfg.raf,x=S.raffle?.[r];if(!x)return Q.tom(S,'b').q.length?'fin':'cierre';
   if(x.stage==='spin'){const falta=RIFAS.some(k=>Q.sold(S,k)&&S.raffle?.[k]?.stage!=='spin');if(!falta&&(acabo[x.id]?now()-acabo[x.id]>14000:now()-x.spinAt>90000))return'fin'}
   return'rifa';
  }
- const CAM={plaza:330,feria:0,cierre:60,rifa:540,fin:0};
+ const CAM={plaza:330,feria:0,cierre:60,rifa:540,tombola:200,fin:0},BAJA={rifa:.12,feria:.6,tombola:.35};
  function escena(){
   const e=toca();if(e===esc0)return;const ant=esc0;esc0=e;const id=++cambio;cola.length=0;suena('calla');
-  const pon=()=>{if(id!==cambio)return;document.querySelectorAll('.e').forEach(x=>x.classList.toggle('on',x.id==='e-'+e));camara(CAM[e]);$('abre').hidden=true;for(const i of['pg','fg','rg','ng'])$(i).replaceChildren();if(e!=='rifa')suelta();E[e].entra?.();E[e].pinta()};
-  son?.baja(e==='rifa'?.12:e==='feria'?.6:1);
+  const pon=()=>{if(id!==cambio)return;document.querySelectorAll('.e').forEach(x=>x.classList.toggle('on',x.id==='e-'+e));camara(CAM[e]);$('abre').hidden=true;for(const i of['pg','fg','rg','ng'])$(i).replaceChildren();if(e!=='rifa')suelta();if(e!=='tombola')TB=null;E[e].entra?.();E[e].pinta()};
+  son?.baja(BAJA[e]||1);
   if(e==='feria'&&ant==='plaza'){pon();apertura(id);return}
   if(!ant)return pon();suena('telon');$('telon').className='ce';setTimeout(pon,600);setTimeout(()=>{if(id===cambio)$('telon').className=''},780);
  }
@@ -65,22 +65,23 @@ const Tele=(()=>{
 
  /* ---- Escenas ---- */
  const DICHOS=['¡Ya llegué!','¿Ya mero?','¡Quiero ponche!','¡Hoy gano yo!','¿Y los regalos?','¡Qué frío!','¡Jo, jo, jo!','¡Aquí andamos!','¡Ábranle ya!','Yo quiero dos sobres'];
- let gb=0,avisos={},viaje={},rec={};
+ let gb=0,avisos={},viaje={},rec={},W0;
  const E={
   plaza:{entra(){gb=now()+2500},pinta(){
+   const wf=LS.get('tele-wifi');if(W0!==wf?.d){W0=wf?.d;$('e-plaza').classList.toggle('conwifi',!!wf);if(wf)$('qw').innerHTML=`<svg viewBox="-2 -2 ${wf.n+4} ${wf.n+4}" role="img" aria-label="Código QR del Wi-Fi"><path fill="#3a0b14" d="${esc(wf.d)}"/></svg>`}
    const P=gente().sort((a,b)=>(S.players[a].t||0)-(S.players[b].t||0)),n=Object.keys(S.names||{}).length,N=coloca($('pg'),P,(i)=>reja(700,250,1170,790,140)(i,Math.max(n,P.length)),()=>({}),'');
    N.forEach((x,i)=>{x.classList.add('cae');x.style.setProperty('animation-delay',i*40+'ms');setTimeout(()=>{x.classList.remove('cae');x.classList.add('brinca');x.firstChild.style.animationDelay=-Math.random()*.6+'s'},900)});if(N.length)suena('llega',P.length);
    $('pc').textContent=P.length?P.length===n?`¡Ya llegaron los ${n}!`:`${P.length} de ${n} ya llegaron`:'Vayan entrando';
    if(now()>gb&&P.length){gb=now()+3200;const x=pick([...$('pg').children]);if(!x.querySelector('.globo')){const g=document.createElement('span');g.className='globo';g.textContent=pick(DICHOS);x.append(g);x.style.zIndex=300;setTimeout(()=>{g.remove();x.style.zIndex=''},2600)}}
   }},
-  feria:{entra(){$('fl')._r=null;$('fl').replaceChildren();set($('fp'),DOORS.map(d=>`<div class="puerta" style="--c:${d.c}" id="fp-${d.id}"><canvas></canvas><b>${d.n}</b><span></span></div>`).join(''));DOORS.forEach(d=>icono($('fp-'+d.id).firstChild,d.id,240,118));avisos={};const q=Q.end(S)-now();for(const m of[10,5,1])if(q<m*6e4)avisos[m]=1},
+  feria:{entra(){$('fl')._r=null;$('fl').replaceChildren();set($('fk'),[3,2,1].map(n=>`<div>${ob('ticket','tkt')}<span>×${n}</span></div>`).join(''));set($('fp'),DOORS.map(d=>`<div class="puerta" style="--c:${d.c}" id="fp-${d.id}"><canvas></canvas><b>${d.n}</b><span></span></div>`).join(''));DOORS.forEach(d=>icono($('fp-'+d.id).firstChild,d.id,240,118));avisos={};const q=Q.end(S)-now();for(const m of[10,5,1])if(q<m*6e4)avisos[m]=1},
    pinta(){
     const q=Math.max(0,Q.end(S)-now()),s=Math.ceil(q/1000);$('fh').textContent=s>=3600?'1:00:00':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('fh').style.fontSize=s>=3600?'120px':'';$('fr').classList.toggle('poco',s<300);
     for(const[m,t,u]of[[10,'¡Quedan 10 minutos!','Terminen sus partidas'],[5,'¡Quedan 5 minutos!','Gasten todas sus moneditas'],[1,'¡Último minuto!','Lo que no se gaste se pierde']])if(!avisos[m]&&q<=m*6e4&&q>0){avisos[m]=1;letrero(t,u)}
     if(s<=10&&s>0&&viaje.seg!==s){viaje.seg=s;suena('reloj',s)}
     const L=Q.ladder(S).filter(x=>x.t).slice(0,10),f=$('fl'),v=new Map([...f.children].map(x=>[x.dataset.p,x]));
-    L.forEach((o,i)=>{let x=v.get(o.p);v.delete(o.p);if(!x){x=document.createElement('div');x.className='fila';x.dataset.p=o.p;x.innerHTML=`<i></i>${cabeza(o.p)}<b></b><em></em>`;x.style.transform=`translateY(${11*69}px)`;x.style.opacity=0;f.append(x);void x.offsetWidth}
-     x.style.opacity=1;x.style.transform=`translateY(${i*69}px)`;x.className='fila'+(i<3?' t'+(i+1):'')+(x._t&&o.t>x._t?' sube':'');x._t=o.t;x.children[0].textContent=i+1;x.children[2].textContent=nom(o.p);x.children[3].textContent=miles(o.t)});v.forEach(x=>x.remove());
+    L.forEach((o,i)=>{let x=v.get(o.p);v.delete(o.p);if(!x){x=document.createElement('div');x.className='fila';x.dataset.p=o.p;x.innerHTML=`<i></i>${cabeza(o.p)}<b></b><em></em>`;x.style.transform=`translateY(760px)`;x.style.opacity=0;f.append(x);void x.offsetWidth}
+     x.style.opacity=1;x.style.transform=`translateY(${i<3?i*92:282+(i-3)*58}px)`;x.className='fila'+(i<3?' t'+(i+1):'')+(x._t&&o.t>x._t?' sube':'');x._t=o.t;x.children[0].textContent=i+1;x.children[2].textContent=nom(o.p);x.children[3].textContent=miles(o.t)+(i<3?' puntos':'')});v.forEach(x=>x.remove());$('fk').classList.toggle('hay',L.length>0);
     if(!L.length&&!f.children.length)f.dataset.v=1;
     for(const d of DOORS){const b=mejor(d.id);$('fp-'+d.id).lastChild.textContent=b?`Récord: ${nom(b.p)}, ${b.s}`:'Sin récord todavía'}
     const it=S.cfg.items,qd=i=>Math.max(0,it[i].s-Q.sold(S,i)),bo=RIFAS.reduce((a,r)=>a+Q.sold(S,r),0);set($('ft'),`<div>${obj('sobre')}<span><b>${qd('sobre')}</b>sobres</span></div><div>${obj('dulce')}<span><b>${qd('dulce')}</b>dulces</span></div><div>${ob('regalo')}<span><b>${bo}</b>boletos vendidos</span></div>`);
@@ -88,10 +89,13 @@ const Tele=(()=>{
    }},
   cierre:{entra(){$('cp')._h=null;const L=Q.ladder(S).filter(x=>x.t).slice(0,3),id=cambio;set($('cp'),[[1,80,320],[0,400,410],[2,720,268]].map(([i,x,h])=>`<div style="left:${x}px" data-l="${i}">${L[i]?muneco(L[i].p,{},false)+`<p class="nm">${esc(nom(L[i].p))}</p>`:''}<div class="bl" style="height:${h}px;${i?'':'background:#c98a06'}"><big>${i+1}º</big>${ob('ticket','tkt')}<span>×${3-i}</span></div></div>`).join(''));
     suena('cierre');[2,1,0].forEach((i,k)=>setTimeout(()=>{if(id!==cambio||!L[i])return;$('cp').querySelector(`[data-l="${i}"]`).classList.add('ya');suena('lugar',i+1);if(!i)confeti(160)},3000+k*1700))},
-   pinta(){const l=gente().map(p=>({p,n:Object.keys(S.buys?.[p]?.sobre||{}).length,d:Object.keys(S.buys?.[p]?.sobre||{}).filter(k=>S.done?.[p+'_sobre_'+k]).length})).filter(x=>x.n),f=l.reduce((a,x)=>a+x.n-x.d,0);
-    set($('cs'),l.map(x=>`<div class="${x.d>=x.n?'ok':''}">${cabeza(x.p)}<span>${esc(nom(x.p))}</span><b>${x.d>=x.n?'✓':'×'+(x.n-x.d)}</b></div>`).join(''));$('cn').textContent=!l.length?'Nadie canjeó sobres.':f?`Faltan ${f} por entregar. Después siguen las rifas.`:'¡Todos entregados! Ya vienen las rifas.'}},
+   pinta(){const nu=Q.tom(S,'a').todos,P=nu.length?nu:Q.ladder(S).map(x=>x.p),ns=p=>{const k=Object.keys(S.buys?.[p]?.sobre||{});return[k.length,k.filter(k=>S.done?.[p+'_sobre_'+k]).length]};let tot=0,f=0;
+    set($('cs'),P.map((p,i)=>{const[n,d]=ns(p);tot+=n;f+=n-d;return`<div class="${n&&d>=n?'ok':''}"><i>${nu.length?S.num[p]:i+1}</i>${cabeza(p)}<span>${esc(nom(p))}</span><b>${n?d>=n?'✓':ob('sobre')+(n-d):''}</b></div>`}).join(''));$('cs').className=P.length>22?'tres':P.length>11?'':'una';
+    $('cn').textContent=!tot?'Con este número juegan en las tómbolas.':f?f===1?'Falta 1 sobre negro por entregar':`Faltan ${f} sobres negros por entregar`:'¡Sobres entregados! Ya vienen las rifas.'}},
   rifa:{pinta(){rifa()}},
-  fin:{entra(){const id=cambio,w=RIFAS.map(r=>[r,Q.result(S,r)]).filter(x=>x[1].win);$('np')._h=null;set($('np'),w.map(([r,o],i)=>`<div class="papel" style="animation-delay:${.5+i*.35}s"><div class="du">${muneco(o.t[o.win-1],{},false)}${obj(r)}</div><b>${esc(nom(o.t[o.win-1]))}</b><span>${esc(S.cfg.gift[r])}</span></div>`).join(''));const c=Q.ladder(S)[0];$('nc').textContent=c?.t?`Primer lugar de la ladder: ${nom(c.p)}`:'¡Gracias por venir!';coloca($('ng'),gente(),hilera(1028),undefined,'brinca');[...$('ng').children].forEach(x=>x.firstChild.style.animationDelay=-Math.random()+'s');setTimeout(()=>{if(id===cambio){suena('gana');confeti(420)}},700)},pinta(){}},
+  tombola:{entra(){TB=null},pinta(){tombola()}},
+  fin:{entra(){const id=cambio,w=RIFAS.map(r=>[r,Q.result(S,r)]).filter(x=>x[1].win),z=Q.tom(S,'b').q;$('np')._h=null;$('nh').textContent=z.length?'¡Feliz Navidad!':'Ganadores de las rifas';$('nh').className=z.length?'':'chico';set($('np'),w.map(([r,o])=>[muneco(o.t[o.win-1],{},false)+obj(r),nom(o.t[o.win-1]),S.cfg.gift[r]]).concat(z.length?z.slice(0,w.length?2:6).map(x=>[muneco(x.p,{},false)+ob('ticket','tkt'),nom(x.p),'Vas o no vas']):[]).map((x,i)=>`<div class="papel" style="animation-delay:${.5+i*.35}s"><div class="du">${x[0]}</div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join(''));$('np').classList.toggle('muchos',w.length+z.length>4);coloca($('ng'),gente(),hilera(1028),undefined,'brinca');[...$('ng').children].forEach(x=>x.firstChild.style.animationDelay=-Math.random()+'s');setTimeout(()=>{if(id===cambio){suena('gana');confeti(420)}},700)},
+   pinta(){const z=Q.tom(S,'b').q.length,c=Q.ladder(S)[0];$('nc').textContent=!z?'Sigue la tómbola de regalos. ¿Ya viste cuál es tu número?':c?.t?`Primer lugar de la ladder: ${nom(c.p)}`:'¡Gracias por venir!'}},
  };
  const mejor=(d,X=S)=>{let b=null;for(const p in X.plays||{}){const s=Q.best(X,p,d);if(X.names?.[p]&&s&&(!b||s>b.s))b={p,s}}return b};
  function caso(p,t,der,oro){if(esc0!=='feria')return;const x=document.createElement('div');x.className='caso en'+(oro?' oro':'');x.innerHTML=`${cabeza(p)}<span><b>${esc(nom(p))}</b>${t}</span><u>${der}</u>`;$('fe').prepend(x);while($('fe').children.length>5)$('fe').lastChild.remove()}
@@ -153,14 +157,60 @@ const Tele=(()=>{
   const nn=nom(o.t[on]),l=nn.length>9&&nn.includes(' ')?[nn.slice(0,nn.indexOf(' ')),nn.slice(nn.indexOf(' ')+1)]:[nn];c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font='100'+LILA;const s=Math.min(l.length>1?25:34,126/(Math.max(...l.map(x=>c.measureText(x).width))/100));c.font=s+LILA;l.forEach((x,q)=>c.fillText(x,0,-10+(q-(l.length-1)/2)*s*1.02));c.fillStyle='#ffc93c';c.font='900 17px Nunito,sans-serif';c.fillText('boleto '+(on+1),0,l.length>1?32:24);
  }
 
+ /* ---- Tómbola: el tambor gira 3.6 s, sale la bolita y a los 4.5 s se ve de quién es (igual que en los celulares) ---- */
+ let TB=null;const RT=316,CB=[['#e0344a','#8f0f24'],['#2f8f6b','#12523c'],['#3f7fd0','#1c4380'],['#e79a1b','#94590a'],['#9a5cc6','#57308a'],['#2ba3ad','#10595f']];
+ const bolita=(n,r)=>{const q=document.createElement('canvas'),w=q.width=q.height=Math.ceil(r*2)+4,c=q.getContext('2d'),[a,b]=CB[n%6];c.translate(w/2,w/2);const g=c.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);g.addColorStop(0,'#ffffffb0');g.addColorStop(.28,a);g.addColorStop(1,b);c.fillStyle=a;c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.fillStyle=g;c.fill();c.fillStyle='#fffaf3';c.beginPath();c.arc(0,0,r*.64,0,TAU);c.fill();c.fillStyle='#3a0b14';c.font=r*(n>9?.86:1)+LILA;c.textAlign='center';c.textBaseline='middle';c.fillText(n,0,r*.05);if(n===6||n===9){c.fillRect(-r*.24,r*.41,r*.48,r*.08)}return q};
+ function tambor(){const q=document.createElement('canvas');q.width=820;q.height=900;const c=q.getContext('2d');
+  c.fillStyle='#0b224055';c.beginPath();c.ellipse(410,858,330,30,0,0,TAU);c.fill();
+  c.fillStyle='#86091f';c.beginPath();c.moveTo(214,700);c.lineTo(606,700);c.lineTo(690,852);c.lineTo(130,852);c.closePath();c.fill();c.fillStyle='#b5162f';c.beginPath();c.moveTo(214,700);c.lineTo(606,700);c.lineTo(664,806);c.lineTo(156,806);c.closePath();c.fill();c.fillStyle='#ffc93c';c.fillRect(196,682,428,26);c.fillRect(120,846,580,18);
+  for(let i=0;i<7;i++){c.fillStyle=i%2?'#ffc93c':'#fff';c.beginPath();c.arc(200+i*70,774,11,0,TAU);c.fill()}
+  c.fillStyle='#3a0b14';c.beginPath();c.roundRect(560,716,150,84,30);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.roundRect(690,706,30,104,12);c.fill();
+  const g=c.createRadialGradient(410,380,40,410,380,RT+14);g.addColorStop(0,'#ffffff14');g.addColorStop(.8,'#ffffff26');g.addColorStop(1,'#cfe6ff66');c.fillStyle='#10294a99';c.beginPath();c.arc(410,380,RT+12,0,TAU);c.fill();c.fillStyle=g;c.fill();return q}
+ function vidrio(){const q=document.createElement('canvas');q.width=820;q.height=900;const c=q.getContext('2d');c.lineWidth=14;c.strokeStyle='#eaf4ff';c.beginPath();c.arc(410,380,RT+12,0,TAU);c.stroke();c.lineCap='round';c.strokeStyle='#ffffffa8';c.lineWidth=20;c.beginPath();c.arc(410,380,RT-30,-2.75,-2.05);c.stroke();c.lineWidth=12;c.beginPath();c.arc(410,380,RT-30,-1.88,-1.76);c.stroke();c.strokeStyle='#ffffff40';c.lineWidth=16;c.beginPath();c.arc(410,380,RT-26,.35,1.05);c.stroke();return q}
+ const chip=(x,c='')=>`<div class="${c}"><i>${x.n}</i><span>${esc(nom(x.p))}</span></div>`,letra=(n,W,max)=>clamp(W/(Math.max(...n.split(' ').map(x=>x.length))*.56),40,max);
+ function tombola(){
+  const v=S.cfg.ver,o=Q.tom(S,v),u=o.u,dt=u?(now()-u.t)/1000:1e9,ve=dt>=4.5,b=v==='b',L=ve?o.q:o.q.slice(0,-1);
+  if(TB?.v!==v){TB={v,b:[],st:'',fo:tambor(),vi:vidrio(),quieto:0};$('tt').textContent=b?'¿Vas o no vas?':'Tómbola de regalos';$('to')._h=null;$('to').className=b?'dos':''}
+  $('tf').textContent=o.todos.length?ve||!u?o.faltan.length?`Quedan ${o.faltan.length} ${o.faltan.length===1?'número':'números'} adentro`:'¡Ya salieron todos!':'Girando…':'Faltan los números de la noche';
+  if(b){$('tl').textContent='Los 2 jugadores';set($('to'),Array.from({length:Math.max(2,L.length)},(_,i)=>L[i]?`<div class="lugar ya"><i>${L[i].n}</i>${cabeza(L[i].p)}<b style="font-size:${letra(nom(L[i].p),230,58)}px">${esc(nom(L[i].p))}</b></div>`:`<div class="lugar"><i>?</i><b>${i?'Segundo':'Primer'} jugador</b></div>`).slice(-2).join(''))}
+  else{$('tl').textContent=L.length?`Ya salieron ${L.length} de ${o.todos.length}`:'Aquí van a salir en orden';set($('to'),L.map((x,i)=>chip(x,ve&&i===L.length-1?'ult':'')).join('')||'<p class="nadie">El primero que salga escoge primero. Todos los números tienen la misma oportunidad.</p>')}
+ }
+ function carta(st,u,b,dt){
+  const e=$('tc'),q=u&&nom(u.p),t=dt<9;
+  if(st==='n'){set(e,`<div class="lista0"><b>${b?'Salen 2 números':'¿Ya tienes tu número?'}</b><p>${b?'Esas 2 personas juegan «Vas o no vas». Participan otra vez todos los números.':'Es el lugar en que quedaste en la ladder. Si sale el tuyo, escoges tu regalo.'}</p></div>`);return}
+  if(st==='g'){set(e,'<div class="bolota q"><b>?</b></div><div class="quien"><p>¿Quién sigue?</p></div>');if(t)suena('bolas',Math.max(.4,3.6-dt));return}
+  if(st==='b'){set(e,`<div class="bolota sal"><b>${u.n}</b></div><div class="quien"><p>¡Salió el ${u.n}!</p></div>`);if(t)suena('sale');return}
+  set(e,`<div class="bolota"><b>${u.n}</b></div><div class="quien ya">${muneco(u.p,{},false)}<b style="font-size:${letra(q,420,104)}px">${esc(q)}</b><p>${b?'¡Juega «Vas o no vas»!':'¡Ve a escoger tu regalo!'}</p></div>`);e.querySelector('.m').classList.add('brinca');
+  if(t){suena('calla');if(b){suena('gana');confeti(420)}else{suena('record');suena('aplauso',2.4,.6);confeti(150)}}
+ }
+ function gtom(d){
+  if(esc0!=='tombola'||!TB)return;const o=Q.tom(S,TB.v),u=o.u,dt=u?(now()-u.t)/1000:1e9,gi=dt<3.6,b=TB.v==='b',st=!u?'n':gi?'g':dt<4.5?'b':'f',k=st+(u?.k||'')+(u?.p||'');
+  if(TB.st!==k){TB.st=k;$('tc')._h=null;carta(st,u,b,dt)}
+  /* Bolitas: las que siguen adentro; la que sale se va cuando termina de girar */
+  const P=gi?[...o.faltan,u.p]:o.faltan,s=new Set(P),R=clamp(64-P.length*.95,40,56),B=TB.b;let c0=0;
+  for(let i=B.length-1;i>=0;i--)if(!s.has(B[i].p)){B.splice(i,1);c0=1}
+  for(const p of P)if(!B.some(x=>x.p===p)){const a=Math.random()*TAU,q=Math.random()*200;B.push({p,n:S.num[p],x:Math.cos(a)*q,y:Math.sin(a)*q-40,vx:0,vy:0,a:Math.random()*.8-.4,w:0,r:R,im:bolita(S.num[p],R)});c0=1}
+  if(gi||c0)TB.quieto=0;if(TB.quieto>1.2)return;const h=Math.min(.033,d)/3,f=gi?clamp(Math.min(dt*2.2,(3.75-dt)*2.4),0,1):0;let mv=0;
+  for(let z=0;z<3;z++){
+   for(const q of B){q.vy+=2300*h;if(f){const l=Math.hypot(q.x,q.y)||1,k=f*1500*h;q.vx+=-q.y/l*k+(Math.random()-.5)*f*16000*h;q.vy+=q.x/l*k+(Math.random()-.5)*f*12000*h;if(q.y>RT*.4&&Math.abs(q.x)<RT*.55){q.vy-=f*(12000+Math.random()*16000)*h;q.vx-=q.x*f*6*h}}
+    const m=f?.999:.994;q.vx*=m;q.vy*=m;const sp=Math.hypot(q.vx,q.vy);if(sp>1700){q.vx*=1700/sp;q.vy*=1700/sp}q.x+=q.vx*h;q.y+=q.vy*h;q.a+=q.w*h;q.w+=(q.vx/q.r-q.w)*Math.min(1,h*5)}
+   for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const p=B[i],q=B[j],x=q.x-p.x,y=q.y-p.y,l=Math.hypot(x,y)||.01,D=p.r+q.r;if(l<D){const nx=x/l,ny=y/l,e=(D-l)/2;p.x-=nx*e;p.y-=ny*e;q.x+=nx*e;q.y+=ny*e;const v=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny;if(v<0){const J=-v*(f?.86:.55);p.vx-=J*nx;p.vy-=J*ny;q.vx+=J*nx;q.vy+=J*ny}}}
+   for(const q of B){const l=Math.hypot(q.x,q.y),D=RT-q.r;if(l>D){const nx=q.x/l,ny=q.y/l,v=q.vx*nx+q.vy*ny;q.x=nx*D;q.y=ny*D;if(v>0){const e=f?1.7:1.3;q.vx-=e*v*nx;q.vy-=e*v*ny}}}
+  }
+  for(const q of B)mv=Math.max(mv,Math.hypot(q.vx,q.vy));TB.quieto=mv<26&&!gi?TB.quieto+d:0;
+  const c=$('tb').getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,820,900);c.drawImage(TB.fo,0,0);
+  for(const q of B){c.save();c.translate(410+q.x,380+q.y);c.rotate(q.a);c.drawImage(q.im,-q.im.width/2,-q.im.height/2);c.restore()}c.drawImage(TB.vi,0,0);
+ }
+ /* La misma cuenta que enseña el panel */
+ const musica=()=>{if(son?.lista&&S.cfg)son.lista(Q.son(S,now()))};
  /* ---- Motor ---- */
- let ua=0;function cuadro(t){const d=Math.min(.05,(t-ua)/1000);ua=t;nieve(t);pintaConf(d);gira();requestAnimationFrame(cuadro)}
- const late=()=>{if(!S.cfg)return;escena();if(!$('telon').className||esc0==='rifa')E[esc0]?.pinta()};
+ let ua=0;function cuadro(t){const d=Math.min(.05,(t-ua)/1000);ua=t;nieve(t);pintaConf(d);gira();gtom(d);requestAnimationFrame(cuadro)}
+ const late=()=>{if(!S.cfg)return;escena();if(!$('telon').className||esc0==='rifa')E[esc0]?.pinta();musica()};
  return{
   inicia(o){now=o.now;cielo();requestAnimationFrame(cuadro);setInterval(late,200);document.fonts?.ready.then(()=>{if(R)R.base=null})},
-  sonido(s){son=s;son?.baja(esc0==='rifa'?.12:esc0==='feria'?.6:1)},
+  sonido(s){son=s;son?.baja(BAJA[esc0]||1);musica()},
   recibe(n){const a=S;S=n;if(a.cfg&&esc0==='feria')novedades(a);late()},
   limpia(){cambio++;esc0='';cola.length=0;clearTimeout(lt);lt=0;$('letrero').className='';$('telon').className='';$('fe').replaceChildren();conf=[];suelta()},
-  escena:()=>esc0,rifa:()=>R,
+  escena:()=>esc0,rifa:()=>R,pista:()=>son?.pista?.(),
  };
 })();
