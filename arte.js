@@ -64,10 +64,28 @@ function drawSled(c,x,y){
  c.fillStyle='#86091f';c.beginPath();c.moveTo(-46,10);c.quadraticCurveTo(0,17,46,8);c.quadraticCurveTo(44,20,28,20);c.lineTo(-28,20);c.quadraticCurveTo(-43,19,-46,10);c.fill();
  c.strokeStyle='#ffc93c';c.lineWidth=2.5;c.beginPath();c.moveTo(-46,-10);c.quadraticCurveTo(-40,3,-20,3);c.lineTo(22,3);c.quadraticCurveTo(40,3,46,-6);c.stroke();c.restore();
 }
-function drawCoin(c,x,y,r,spin=0){
- const k=Math.max(.12,Math.abs(Math.cos(spin)));c.save();c.translate(x,y);c.scale(k,1);
- c.fillStyle='#b9780c';c.beginPath();c.arc(0,r*.1,r,0,TAU);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.arc(0,0,r,0,TAU);c.fill();
- c.fillStyle='#ffe28a';c.beginPath();c.arc(0,0,r*.74,0,TAU);c.fill();star(c,0,0,r*.5,'#e09a14');c.restore();
+/* Moneda y ticket con volumen: se dibuja media vuelta cuadro por cuadro una sola vez y luego solo se reproduce */
+function tiraGiro(n,w,h,pinta){
+ const cv=document.createElement('canvas');cv.width=n*w;cv.height=h;const c=cv.getContext('2d');
+ for(let i=0;i<n;i++){const a=((i+.5)/n-.5)*Math.PI;c.save();c.beginPath();c.rect(i*w,0,w,h);c.clip();c.translate(i*w+w/2,h/2);pinta(c,Math.cos(a),Math.sin(a),a);c.restore()}
+ return cv;
+}
+const enCss=(cv,v)=>cv.toBlob(b=>document.documentElement.style.setProperty(v,`url(${URL.createObjectURL(b)})`));
+const MON={n:48,s:112,R:45};
+MON.cv=tiraGiro(MON.n,MON.s,MON.s,(c,co,si,a)=>{
+ const R=MON.R,T=17,x=T/2*si;c.rotate(.14);
+ const g=c.createLinearGradient(0,-R,0,R);g.addColorStop(0,'#f0b52a');g.addColorStop(.45,'#c98311');g.addColorStop(1,'#7d4a05');c.fillStyle=g;
+ for(let k=0;k<=34;k++){c.beginPath();c.ellipse(-x+2*x*k/34,0,Math.max(.6,R*co),R,0,0,Math.PI*2);c.fill()}
+ c.lineWidth=1.3;for(let k=0;k<56;k++){const f=k/56*Math.PI*2,px=R*Math.cos(f)*co,py=R*Math.sin(f);if(Math.cos(f)*si>=0)continue;c.strokeStyle=k%2?'#6e40048c':'#ffdf7a59';c.beginPath();c.moveTo(px-x,py);c.lineTo(px+x,py);c.stroke()}
+ c.translate(x,0);c.scale(co,1);const disco=(r,f)=>{c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fillStyle=f;c.fill()},lin=(p,q)=>{const l=c.createLinearGradient(-R*.6,-R*.8,R*.6,R*.8);l.addColorStop(0,p);l.addColorStop(1,q);return l};
+ disco(R,lin('#fff0a8','#e09a14'));disco(R*.93,lin('#ffd64f','#f2ac1c'));disco(R*.77,lin('#c27c0c','#ffe58c'));disco(R*.72,lin('#f0ab1e','#ffd045'));
+ star(c,1.6,3.4,R*.56,'#a5660a');star(c,-.8,-1,R*.56,'#fff3bd');star(c,0,.6,R*.54,lin('#ffe680','#f7b524'));
+ c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.clip();c.rotate(-.5);const b=a/1.57*R*1.9;c.fillStyle='#ffffff70';c.fillRect(b-9,-R*1.5,17,R*3);c.fillStyle='#ffffff4d';c.fillRect(b+14,-R*1.5,6,R*3);
+ c.rotate(.5);c.fillStyle=si>0?`rgba(90,45,0,${.3*si})`:`rgba(255,250,215,${-.16*si})`;c.fillRect(-R,-R,2*R,2*R);
+});
+enCss(MON.cv,'--moneda');
+function drawCoin(c,x,y,r,spin=-.55){
+ const i=Math.floor((((spin/Math.PI+.5)%1)+1)%1*MON.n),k=r/MON.R*MON.s;c.drawImage(MON.cv,i*MON.s,0,MON.s,MON.s,x-k/2,y-k/2,k,k);
 }
 function star(c,x,y,r,f){c.fillStyle=f;c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.fill()}
 function drawHat(c,x,y,s=1){
@@ -104,13 +122,23 @@ function monito(look,o={}){
  const sl=o.slate!==undefined;
  return`<svg viewBox="0 -16 80 124" aria-hidden="true"><ellipse cx="40" cy="103" rx="25" ry="4" fill="#0b224033"/>${back}<path d="M30 88v11M50 88v11" stroke="#3a2a3f" stroke-width="9" stroke-linecap="round"/><path d="M20 90Q18 62 40 62Q62 62 60 90Q40 97 20 90Z" fill="${sw}"/><path d="M21 80Q40 87 59 80" stroke="#fff" stroke-width="3.500" stroke-dasharray="4 4" fill="none"/>${sl?'':`<path d="M22 70Q12 76 14 85M58 70Q68 76 66 85" stroke="${sw}" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="14" cy="87" r="4.500" fill="${sk}"/><circle cx="66" cy="87" r="4.500" fill="${sk}"/>`}<circle cx="40" cy="42" r="21" fill="${sk}"/><circle cx="26" cy="51" r="3.500" fill="#e8637055"/><circle cx="54" cy="51" r="3.500" fill="#e8637055"/>${front}${cara}${hat}${sl?`<rect x="13" y="65" width="54" height="31" rx="5" fill="#7a4a24"/><rect x="16.500" y="68.500" width="47" height="24" rx="2.500" fill="${o.slate===''?'#33403c':o.lit?'#ffc93c':'#14614a'}"/><text x="40" y="87.500" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="19" fill="${o.lit?'#3a0b14':'#fff'}">${o.slate}</text><circle cx="13" cy="82" r="5" fill="${sk}"/><circle cx="67" cy="82" r="5" fill="${sk}"/>`:''}</svg>`;
 }
-const coinSvg='<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21.500" r="18" fill="#b9780c"/><circle cx="20" cy="19.500" r="18" fill="#ffc93c"/><circle cx="20" cy="19.500" r="13.500" fill="#ffe28a"/><path d="M20 10l2.900 6 6.500.9-4.700 4.600 1.100 6.500L20 24.900 14.200 28l1.100-6.500-4.700-4.600 6.500-.9Z" fill="#e09a14"/></svg>';
+const coinSvg='<span class="coin" aria-hidden="true"></span>';
 /* Ticket azul: arriba TICKET, abajo el talón, muescas y folio de lado */
 function ticketSvg(folio){
  const half=(y,t)=>`<path d="M5 ${y}H115V${y+6}a4 4 0 0 0 0 8V${y+22}a4 4 0 0 0 0 8V${y+36}H5V${y+30}a4 4 0 0 0 0-8V${y+14}a4 4 0 0 0 0-8Z" fill="#23a5dd"/><rect x="14" y="${y+4}" width="78" height="28" rx="5" fill="none" stroke="#0b2230" stroke-width="1.800"/><text x="103" y="${y+18}" transform="rotate(90 103 ${y+18})" text-anchor="middle" dominant-baseline="central" font-size="8" font-family="monospace" fill="#0b2230">${folio}</text>${t}`;
  const f='font-family="Arial Black,Arial,sans-serif" font-weight="900" fill="#0b2230" text-anchor="middle"';
- return`<svg class="tkt" viewBox="0 0 120 80" aria-hidden="true">${half(2,`<text x="53" y="26" ${f} font-size="17" textLength="66" lengthAdjust="spacingAndGlyphs">TICKET</text>`)}${half(41,`<text x="53" y="56" ${f} font-size="9.500">CONSERVA</text><text x="53" y="68" ${f} font-size="9.500">ESTE CUPÓN</text>`)}<path d="M8 39.500H112" stroke="#fff" stroke-width="1.500" stroke-dasharray="3 3"/></svg>`;
+ return`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 120 80">${half(2,`<text x="53" y="26" ${f} font-size="17" textLength="66" lengthAdjust="spacingAndGlyphs">TICKET</text>`)}${half(41,`<text x="53" y="56" ${f} font-size="9.500">CONSERVA</text><text x="53" y="68" ${f} font-size="9.500">ESTE CUPÓN</text>`)}<path d="M8 39.500H112" stroke="#fff" stroke-width="1.500" stroke-dasharray="3 3"/></svg>`;
 }
+const tkt='<span class="tkt" aria-hidden="true"></span>';
+{const im=new Image();im.onload=()=>{
+ const W=156,H=104,mk=()=>{const q=document.createElement('canvas');q.width=W;q.height=H;return q},cara=mk();cara.getContext('2d').drawImage(im,0,0,W,H);
+ const tinte=f=>{const q=mk(),d=q.getContext('2d');d.drawImage(cara,0,0);d.globalCompositeOperation='source-in';d.fillStyle=f;d.fillRect(0,0,W,H);return q},azul=tinte('#0d5f8a'),blanco=tinte('#dff1fa');
+ enCss(tiraGiro(44,184,132,(c,co,si,a)=>{
+  const T=15,x=T/2*si,w=Math.max(1.2,W*co);c.rotate(-.09);
+  for(let k=0;k<=30;k++){const f=k/30;c.drawImage(Math.abs(f-.5)<.2?blanco:azul,-x+2*x*f-w/2,-H/2,w,H)}
+  const q=mk(),d=q.getContext('2d');d.drawImage(cara,0,0);d.globalCompositeOperation='source-atop';d.fillStyle=si>0?`rgba(4,30,50,${.38*si})`:`rgba(255,255,255,${-.22*si})`;d.fillRect(0,0,W,H);d.translate(W/2+a/1.57*W,H/2);d.rotate(.35);d.fillStyle='#ffffff59';d.fillRect(-11,-H,20,H*2);d.fillRect(16,-H,6,H*2);
+  c.drawImage(q,x-w/2,-H/2,w,H);
+ }),'--ticket')};im.src='data:image/svg+xml,'+encodeURIComponent(ticketSvg('055001'))}
 const itemSvg={
  sobre:'<svg viewBox="0 0 46 46"><rect x="3" y="10" width="40" height="28" rx="3" fill="#1d1a24"/><path d="M3 12l20 15 20-15" fill="none" stroke="#5b5668" stroke-width="2"/><circle cx="23" cy="27" r="6" fill="#c4122d"/><text x="23" y="30.500" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Arial">?</text></svg>',
  dulce:'<svg viewBox="0 0 46 46"><path d="M10 17h26l3 25H7Z" fill="#c2418a"/><path d="M29 17h7l3 25H29Z" fill="#0002"/><path d="M10 17l-3-11 8 5 8-7 8 7 8-5-3 11Z" fill="#e67bb6"/><rect x="9" y="15" width="28" height="4" rx="2" fill="#ffc93c"/><circle cx="17" cy="30" r="4" fill="#ffe28a"/><circle cx="28" cy="33" r="4" fill="#8fd6b8"/></svg>'};

@@ -67,7 +67,7 @@ const V={
    return`<div class="li">${itemSvg[i]}<div><b>${r?'Boleto: '+esc(S.cfg.gift[i]):NOMBRE[i]}</b><small><span class="precio">${coinSvg}${it[i].p}</span> · llevas ${n} de ${it[i].l}${r?'':' · '+(q===1?'queda 1':'quedan '+Math.max(0,q))}</small></div><button data-buy="${i}" ${w?'disabled':''}>${w||(confirmar===i?'¿Seguro?':'Canjear')}</button></div>`}).join('')}</div></div>${loMio()}`);
  },
  ladder(){
-  const L=Q.ladder(S),top=L.slice(0,3),pod=(o,i)=>o&&o.t?`<div>${mono(o.p)}<div class="big">${i+1}º</div>${esc(Q.name(S,o.p))}<div class="premio">${ticketSvg('05500'+(i+1))}×${3-i}</div></div>`:`<div><div class="big">${i+1}º</div>Libre<div class="premio">${ticketSvg('05500'+(i+1))}×${3-i}</div></div>`;
+  const L=Q.ladder(S),top=L.slice(0,3),pod=(o,i)=>o&&o.t?`<div>${mono(o.p)}<div class="big">${i+1}º</div>${esc(Q.name(S,o.p))}<div class="premio">${tkt}<span>×${3-i}</span></div></div>`:`<div><div class="big">${i+1}º</div>Libre<div class="premio">${tkt}<span>×${3-i}</span></div></div>`;
   set(app,`<div class="papel"><h2>Ladder</h2><p class="nota">Suma tu mejor partida de cada puerta. Los tres primeros ganan tickets azules para los otros juegos.</p><div class="podio">${pod(top[1],1)}${pod(top[0],0)}${pod(top[2],2)}</div><div style="margin-top:12px">${L.map((o,i)=>`<div class="li ${o.p===cur?'yoo':''}"><span class="pos">${i+1}</span><b>${esc(Q.name(S,o.p))}</b><b>${o.t}</b></div>`).join('')}</div></div>
   <div class="papel"><h3>Récord de cada puerta</h3>${DOORS.map(d=>{const b=L.map(o=>[o.p,Q.best(S,o.p,d.id)]).sort((a,b)=>b[1]-a[1])[0];return`<div class="jug"><span>${d.n}</span><b>${b&&b[1]?esc(Q.name(S,b[0]))+' · '+b[1]:'Sin récord'}</b></div>`}).join('')}</div>`);
  },
