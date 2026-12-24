@@ -3,7 +3,7 @@ const Tele=(()=>{
  const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pick=a=>a[Math.floor(Math.random()*a.length)];
  const set=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}},LILA='px "Lilita One",sans-serif';
  let S={},now=()=>Date.now(),son=null,esc0='',R=null,cambio=0;
- const suena=(k,...a)=>{if(son&&!document.hidden)try{son[k](...a)}catch(e){console.warn(e)}};
+ const fuera=!!navigator.presentation?.receiver,suena=(k,...a)=>{if(son&&(fuera||!document.hidden))try{son[k](...a)}catch(e){console.warn(e)}};
  const nom=p=>Q.name(S,p),look=p=>S.players?.[p]?.look||'0-0-0-0',gente=()=>Object.keys(S.players||{}).filter(p=>S.names?.[p]&&S.players[p].uid).sort(),miles=n=>n.toLocaleString('es-MX');
  const corto=p=>{const n=nom(p);return n.length>10?n.replace(' ','\n'):n};
  const cabeza=p=>monito(look(p)).replace('viewBox="0 -16 80 124"','viewBox="8 -20 64 88"');
