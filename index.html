@@ -6,8 +6,12 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#86091f">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=11">
+<link rel="preload" href="fuentes/lilita.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/nunito-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/nunito-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="objetos/moneda.webp?v=1" as="image">
+<link rel="preload" href="objetos/regalo.webp?v=1" as="image">
+<link rel="stylesheet" href="estilo.css?v=12">
 </head>
 <body>
 <canvas id="fondo" aria-hidden="true"></canvas>
@@ -17,10 +21,11 @@
 <div id="hoja" hidden></div>
 <div id="gira">Gira tu celular para jugar</div>
 <div id="aviso" role="status" aria-live="polite"></div>
-<script src="config.js?v=11"></script>
-<script src="arte.js?v=11"></script>
-<script src="juegos.js?v=11"></script>
-<script src="datos.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="arte.js?v=12"></script>
+<script src="juegos.js?v=12"></script>
+<script src="datos.js?v=12"></script>
+<script src="ayuda.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

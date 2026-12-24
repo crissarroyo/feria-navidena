@@ -4,6 +4,8 @@ Juego web para una noche: lobby, cuatro puertas con juegos, moneditas, tiendita,
 
 - `index.html`, `estilo.css`, `app.js`: pantallas y panel del organizador (`#panel`).
 - `juegos.js`, `arte.js`: los cuatro juegos y los dibujos.
+- `ayuda.js`: guía de inicio, tutoriales y textos de ayuda.
+- `objetos/`: moneditas, tickets y premios en 3D con movimiento. `fuentes/`: tipografías.
 - `datos.js`: moneditas, canjes y rifa.
 - `database.rules.json`: reglas de Firebase Realtime Database. Antes de publicarlas hay que cambiar `CORREO_DEL_ADMINISTRADOR`.
 
