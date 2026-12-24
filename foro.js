@@ -5,7 +5,7 @@ const Foro=(()=>{
  let S={},now=()=>Date.now(),suena=()=>{},F=null,carga=null,activo=false,T0=-1e9,lento=false,saliendo=false,ul=0,salta=true,vez=0;
  const hechos=new Set(),nom=p=>Q.name(S,p),io=k=>{k=Math.min(1,Math.max(0,k));return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2};
  /* Se arma antes de usarse, en un momento tranquilo, para que el cambio no se trabe */
- const prepara=()=>carga??=(async()=>{await Promise.all(['700','900'].map(w=>document.fonts.load(w+' 40px Montserrat','$¿'))).catch(()=>{});const m=await import('./foro3d.js?v=2'),f=m.creaForo($('f3'),{valores:MALETAS});await f.calienta();F=f})().catch(e=>{console.warn('foro 3D:',e?.message||e);$('foro').classList.add('plano')});
+ const prepara=()=>carga??=(async()=>{await Promise.all(['700','900'].map(w=>document.fonts.load(w+' 40px Montserrat','$¿'))).catch(()=>{});const m=await import('./foro3d.js?v=3'),f=m.creaForo($('f3'),{valores:MALETAS});await f.calienta();F=f})().catch(e=>{console.warn('foro 3D:',e?.message||e);$('foro').classList.add('plano')});
  const seg=t=>t?(now()-t)/1000:99;
  function estado(){
   const v=Q.vas(S),d=seg(v.t),e=v.e,T=(performance.now()-T0)/1000-CAIDA,s={luz:1,pose:'general',poseT:d,vals:{},idos:{},mio:v.m||0,mioT:e==='abre'&&!v.a.length?d:99,tono:'oro',sel:0,v,d,T};
@@ -20,7 +20,7 @@ const Foro=(()=>{
   if(e==='habla'){s.tono='rojo';if(d<.95){s.pose='tel';s.cuelga=d/.9}else s.pose='ofi';s.poseT=d-.95;s.velo=Math.max(0,1-Math.abs(d-.95)*4)}
   /* Cuelga el banquero, corte a negro y de vuelta a los maletines, a media luz y en silencio */
   if(e==='cuelga'){const c=TMP.cuelga;if(d<c){s.pose='ofi';s.colgando=d;s.poseT=9;s.tono='rojo'}else s.callado=1;s.velo=Math.max(0,1-Math.abs(d-c)*3.2)}
-  if(e==='oferta'){const z=d-1.15,fin=pesos(v.of);s.pose='pant';s.velo=Math.max(0,1-d*3.4);s.pant={tipo:'oferta',a:'EL BANCO OFRECE',b:z<0?'$ ? ? ?':z<1?'$'+String(Math.floor(1000+9000*Math.random())).slice(0,Math.max(2,String(v.of).length)):fin,c:[['VOY','Acepto '+(z<1?'la oferta':fin)],['NO VOY',v.r<ABREN.length?'Sigo jugando':'Me la juego']],sel:v.sel===VOY?0:v.sel===NOVOY?1:-1,t:d}}
+  if(e==='oferta'){const z=d-1.15,fin=pesos(v.of);s.pose='pant';s.velo=Math.max(0,1-d*3.4);s.pant={tipo:'oferta',a:'LA BANCA OFRECE',b:z<0?'$ ? ? ?':z<1?'$'+String(Math.floor(1000+9000*Math.random())).slice(0,Math.max(2,String(v.of).length)):fin,c:[['VOY','Acepto '+(z<1?'la oferta':fin)],['NO VOY',v.r<ABREN.length?'Sigo jugando':'Me la juego']],sel:v.sel===VOY?0:v.sel===NOVOY?1:-1,t:d}}
   if(e==='cambio'){s.pose='par';s.par={otro:v.libres[0],t:d};s.marca=v.sel===QUEDA?v.m:v.sel===CAMBIA?v.libres[0]:0}
   if(e==='trato'){s.pose='pant';s.tono='fiesta';s.gana=d-.9<0?undefined:d-.9;s.pant={tipo:'trato',a:'¡'+nom(v.p).toUpperCase()+' SÍ VA!',b:pesos(v.w),pie:'Vendió su maletín en la ronda '+v.r,t:d}}
   if(e==='final'){const o=v.libres[0],z=v.c?d-TMP.cruza:d;s.z=z;if(!v.tr)s.par=v.c&&z<0?{otro:v.c,t:99,cruza:d}:{otro:o,t:99};s.pose=z<0?'par':z<.5&&!v.tr?'par':'final';if(z>=0)s.ab={n:v.m,v:v.f,alto:v.f>=300?1:0,final:1,t:z};if(z>TMP.ffin){const bien=v.tr||v.w>=200;s.tono=bien?'fiesta':'mal';if(bien)s.gana=z-TMP.ffin}}
@@ -41,9 +41,9 @@ const Foro=(()=>{
  function textos(s){
   const v=s.v,e=v.e,N=v.p?esc(nom(v.p)):'',z=s.ab?.t;let a='',b='',c='';
   if(e==='mio'){a='12 maletines de oro. El mayor trae '+pesos(MALETAS.at(-1));b=v.sel?`Eligió el ${v.sel}. ¿Es tu decisión final?`:N+', elige tu maletín'}
-  if(e==='abre'){a='Ronda '+v.r;if(!v.a.length&&s.d<TMP.mio)b=`El ${v.m} se queda con ${N}`;else if(s.ab){a='Maletín '+s.ab.n;b=z<TMP.ve?'¿Qué trae?':s.ab.alto?`Se fueron ${pesos(s.ab.v)}`:`¡Fuera ${pesos(s.ab.v)}!`;c=z<TMP.ve?'':s.ab.alto?'mal':'bien'}else if(v.faltan<1){b='Viene la oferta del banco'}else b=v.sel?`¿Abrimos el ${v.sel}?`:v.faltan===1?`${N}, abre uno más`:`${N}, abre ${v.faltan} maletines`}
-  if(e==='banco'){b='Está llamando el banco';c='mal'}if(e==='habla'){b='El banco está haciendo su oferta';c='mal'}
-  if(e==='cuelga'){const y=s.d<TMP.cuelga;b=y?'El banco colgó':'El banco ya tiene su oferta';if(y)c='mal';else a='Ronda '+v.r}
+  if(e==='abre'){a='Ronda '+v.r;if(!v.a.length&&s.d<TMP.mio)b=`El ${v.m} se queda con ${N}`;else if(s.ab){a='Maletín '+s.ab.n;b=z<TMP.ve?'¿Qué trae?':s.ab.alto?`Se fueron ${pesos(s.ab.v)}`:`¡Fuera ${pesos(s.ab.v)}!`;c=z<TMP.ve?'':s.ab.alto?'mal':'bien'}else if(v.faltan<1){b='Viene la oferta de La Banca'}else b=v.sel?`¿Abrimos el ${v.sel}?`:v.faltan===1?`${N}, abre uno más`:`${N}, abre ${v.faltan} maletines`}
+  if(e==='banco'){b='Está llamando La Banca';c='mal'}if(e==='habla'){b='La Banca está haciendo su oferta';c='mal'}
+  if(e==='cuelga'){const y=s.d<TMP.cuelga;b=y?'La Banca colgó':'La Banca ya tiene su oferta';if(y)c='mal';else a='Ronda '+v.r}
   if(e==='oferta'){a='Quedan '+v.quedan.length+' maletines cerrados';b=v.sel?'¿Es tu decisión final?':N+', ¿vas o no vas?'}
   if(e==='cambio'){const o=v.libres[0];a='Ya nada más quedan 2';b=v.sel===QUEDA?`Se queda con el ${v.m}. ¿Es tu decisión final?`:v.sel===CAMBIA?`Lo cambia por el ${o}. ¿Es tu decisión final?`:`¿Te quedas con el ${v.m} o lo cambias por el ${o}?`}
   if(e==='final'){a=v.tr?'¿Qué había en su maletín?':'La hora de la verdad';b=s.z<TMP.ffin?`Vamos a abrir el ${v.m}`:`El ${v.m} traía ${pesos(v.f)}`}
@@ -52,7 +52,7 @@ const Foro=(()=>{
   const L=e||s.T<6?[]:Q.tom(S,'b').q.slice(-4),H=v.yaj;set($('fcand'),L.length?`<p>${L.some(x=>H[x.p])?L.every(x=>H[x.p])?'Ya jugaron':'¿Quién sigue?':v.hist.length?'Ahora juegan':'Esta noche juegan'}</p><div>`+L.map(x=>`<span class="${H[x.p]?'ya':''}"><i>${x.n}</i><b style="font-size:${Math.min(60,(1120/L.length-190)/(nom(x.p).length*.72))}px">${esc(nom(x.p))}</b>${H[x.p]?`<em>${H[x.p].fun?'Por diversión':'Se llevó '+pesos(H[x.p].w)}</em>`:''}</span>`).join('')+'</div>':'');
   set($('fgran'),e==='pres'?`<div><small>${v.fun?'Ronda por diversión':'Es turno de'}</small><b style="font-size:${Math.min(250,1500/(nom(v.p).length*.72))}px">${N}</b></div>`:'');
   set($('fmio'),e==='abre'&&!s.ab&&(v.a.length||s.d>TMP.mio)||e==='oferta'&&s.d>1.4||e==='cuelga'&&s.d>TMP.cuelga+.4?`Maletín<br>de ${N}`:'');
-  const r=e==='final'&&s.z>TMP.ffin+1;set($('fres'),r?`<b style="font-size:${Math.min(76,1100/((nom(v.p).length+16)*.64))}px">${N} se lleva ${pesos(v.w)}</b><span>${v.fun?'Esta ronda fue por diversión':v.tr?v.f<v.w?'¡Hizo buen trato con el banco!':v.f>v.w?'El banco se salió con la suya':'Quedaron a mano':v.w>=1000?'¡Le ganó al banco!':'Se la jugó hasta el final'}</span>`:'');
+  const r=e==='final'&&s.z>TMP.ffin+1;set($('fres'),r?`<b style="font-size:${Math.min(76,1100/((nom(v.p).length+16)*.64))}px">${N} se lleva ${pesos(v.w)}</b><span>${v.fun?'Esta ronda fue por diversión':v.tr?v.f<v.w?'¡Hizo buen trato con La Banca!':v.f>v.w?'La Banca se salió con la suya':'Quedaron a mano':v.w>=1000?'¡Le ganó a La Banca!':'Se la jugó hasta el final'}</span>`:'');
  }
  /* Sin 3D (aparato muy sencillo): los mismos maletines, en dibujo fijo */
  function plano(s){const v=s.v,x=n=>v.a.find(q=>q.n===n);set($('fplano'),`<div class="fv">${MALETAS.map(m=>`<i class="${s.vals[m]!==undefined?'no':''}">${pesos(m)}</i>`).join('')}</div><div class="fm">${Array.from({length:12},(_,i)=>i+1).map(n=>{const o=x(n),ve=o&&seg(o.t)>TMP.ve;return`<div class="${ve?'ab':''} ${s.sel===n||s.marca===n?'sel':''} ${v.m===n?'mio':''}">${ve?pesos(o.v):`<img src="objetos/maletin.webp?v=1" alt=""><b>${n}</b>`}</div>`}).join('')}</div>${s.pant?`<div class="fp"><small>${esc(s.pant.a)}</small><b>${esc(s.pant.b)}</b></div>`:s.ab?.final&&s.z>TMP.ve?`<div class="fp"><small>Maletín ${v.m}</small><b>${s.z>TMP.final?pesos(v.f):'?'}</b></div>`:''}`)}

@@ -183,7 +183,7 @@ function foro(){
  set($('fo-m'),reja?Array.from({length:12},(_,i)=>i+1).map(n=>{const o=op.find(w=>w.n===n),lib=v.libres.includes(n),va=v.u?.n===n&&!o,su=v.m===n,pu=mueve&&lib&&!env&&(A||yo&&!v.sel);return o?`<span class="ab">${pesos(o.v)}</span>`:`<button data-mal="${n}" class="${su?'mio':''} ${v.sel===n&&e!=='oferta'?'sel':''} ${va?'va':''}" ${pu?'':'disabled'} aria-label="Maletín ${n}${su?', el suyo':''}"><b>${n}</b></button>`}).join(''):'');
  $('fo-m').classList.toggle('quieta',!mueve);
  const L=Q.tom(S,'b').q.slice(-4),H=v.yaj,pen=L.filter(w=>!H[w.p]&&w.p!==(e&&e!=='final'&&e!=='trato'?v.p:''));
- let c='',a='',o='';const cand=`<p class="cerrado">Elección cerrada con candado</p>`,ofe=v.of?`<p class="ofe"><small>El banco ofrece</small><b>${pesos(v.of)}</b></p>`:'',ot=v.libres[0];
+ let c='',a='',o='';const cand=`<p class="cerrado">Elección cerrada con candado</p>`,ofe=v.of?`<p class="ofe"><small>La Banca ofrece</small><b>${pesos(v.of)}</b></p>`:'',ot=v.libres[0];
  if(A){
   const quien=v.mia?'Eligió':'Marcaste',sigue=k=>pen.length?B('juega-'+pen[0].p,'Sigue '+esc(Q.name(S,pen[0].p)),k)+B('otro','Escoger a alguien más','sec',es>0):ex?B('otros','Sacar otros 2 jugadores',k,es>0)+B('otro','Escoger a alguien a mano','sec',es>0):B('otro','Seguir',k,es>0);
   if(!e){
@@ -196,10 +196,10 @@ function foro(){
   if(e==='mio'||e==='abre'&&v.faltan>0){
    if(v.sel){c=`<p class="dice">${quien} el <b>${v.sel}</b></p>`;a=P('ok',e==='mio'?`Confirmar: el ${v.sel} es suyo`:`Abrir el ${v.sel}`,'xl')+P('quita','Quitar el candado para que cambie','sec')}
    else c=aire||`<p class="dice">${e==='mio'?`Esperando a que ${N} elija su maletín`:v.faltan===1?'Falta abrir 1 en esta ronda':`Faltan ${v.faltan} por abrir en esta ronda`}</p><p class="tip">También puedes tocar tú el número que te diga.</p>`}
-  if(e==='abre'&&v.faltan<1){c=aire||'<p class="dice">Terminó la ronda</p>';a=P('llama','Que llame el banco','xl')}
+  if(e==='abre'&&v.faltan<1){c=aire||'<p class="dice">Terminó la ronda</p>';a=P('llama','Que llame La Banca','xl')}
   if(e==='banco'){c='<p class="dice">Está sonando el teléfono</p>';a=P('contesta','Contestar','xl')}
-  if(e==='habla'){c=`<p class="dice">Haz como que hablas con el banco</p><p class="ofe"><small>Solo tú lo ves: va a ofrecer</small><b>${pesos(Q.oferta(v))}</b></p>`;a=P('cuelga','Colgar','xl')}
-  if(e==='cuelga'){c=`${es>0?'<p class="dice">El banco está colgando…</p>':'<p class="dice">Haz tu silencio. Cuando quieras, enséñala.</p>'}<p class="ofe"><small>Solo tú lo ves: va a ofrecer</small><b>${pesos(Q.oferta(v))}</b></p>`;a=P('ofrece','Enseñar la oferta','xl')}
+  if(e==='habla'){c=`<p class="dice">Haz como que hablas con La Banca</p><p class="ofe"><small>Solo tú lo ves: va a ofrecer</small><b>${pesos(Q.oferta(v))}</b></p>`;a=P('cuelga','Colgar','xl')}
+  if(e==='cuelga'){c=`${es>0?'<p class="dice">La Banca está colgando…</p>':'<p class="dice">Haz tu silencio. Cuando quieras, enséñala.</p>'}<p class="ofe"><small>Solo tú lo ves: va a ofrecer</small><b>${pesos(Q.oferta(v))}</b></p>`;a=P('ofrece','Enseñar la oferta','xl')}
   if(e==='oferta'){c=ofe+(v.sel?`<p class="dice">${v.mia?'Dijo':'Marcaste'}: <b>${v.sel===VOY?'VOY, acepta '+pesos(v.of):'NO VOY, sigue jugando'}</b></p>`:`<p class="dice">Esperando a que ${N} decida</p><p class="tip">También puedes marcarlo tú.</p>`);a=v.sel?P('ok',v.sel===VOY?`Confirmar: se lleva ${pesos(v.of)}`:'Confirmar: sigue el juego','xl')+P('quita','Quitar el candado para que cambie','sec'):`<div class="dos2">${B('elige-'+VOY,'Voy','voy')}${B('elige-'+NOVOY,'No voy','novoy')}</div>`}
   if(e==='cambio'){c=v.sel?`<p class="dice">${v.mia?'Dijo':'Marcaste'}: <b>${v.sel===QUEDA?`se queda con el ${v.m}`:`lo cambia por el ${ot}`}</b></p>`:`<p class="dice">Quedan 2. ¿Se queda con el ${v.m} o lo cambia por el ${ot}?</p>`;a=v.sel?P('ok','Confirmar y abrirlo','xl')+P('quita','Quitar el candado para que cambie','sec'):`<div class="dos2">${B('elige-'+QUEDA,`Se queda con el ${v.m}`)}${B('elige-'+CAMBIA,`Lo cambia por el ${ot}`,'sec')}</div>`}
   if(e==='trato'){c=`<p class="ofe"><small>${N} se lleva</small><b>${pesos(v.w)}</b></p>`;a=P('ver','Ver qué había en su maletín','xl')+sigue('sec')}
@@ -209,8 +209,8 @@ function foro(){
   const lis=v.sel?cand:'';
   if(e==='pres')c='<p class="dice">¡Te toca jugar! Aquí vas a elegir. Todo avanza cuando producción confirme.</p>';
   if(e==='mio')c=v.sel?`<p class="dice">Elegiste el <b>${v.sel}</b></p>${cand}`:'<p class="dice">Toca el maletín que quieres para ti</p>';
-  if(e==='abre')c=v.sel?`<p class="dice">Quieres abrir el <b>${v.sel}</b></p>${cand}`:aire||(v.faltan>0?`<p class="dice">${v.faltan===1?'Abre 1 más':`Abre ${v.faltan}`}. Ojalá salgan los chiquitos.</p>`:'<p class="dice">Ya casi llama el banco</p>');
-  if(e==='banco')c='<p class="dice">Te está llamando el banco</p>';if(e==='habla')c='<p class="dice">El banco está pensando su oferta…</p>';if(e==='cuelga')c='<p class="dice">El banco ya tiene su oferta</p>';
+  if(e==='abre')c=v.sel?`<p class="dice">Quieres abrir el <b>${v.sel}</b></p>${cand}`:aire||(v.faltan>0?`<p class="dice">${v.faltan===1?'Abre 1 más':`Abre ${v.faltan}`}. Ojalá salgan los chiquitos.</p>`:'<p class="dice">Ya casi llama La Banca</p>');
+  if(e==='banco')c='<p class="dice">Te está llamando La Banca</p>';if(e==='habla')c='<p class="dice">La Banca está pensando su oferta…</p>';if(e==='cuelga')c='<p class="dice">La Banca ya tiene su oferta</p>';
   if(e==='oferta')c=es>0?'<p class="dice">Mira la tele…</p>':ofe+`<div class="deci"><button class="voy ${v.sel===VOY?'on':''}" data-voy="${VOY}" ${v.sel?'disabled':''}>VOY<small>Acepto ${pesos(v.of)}</small></button><button class="novoy ${v.sel===NOVOY?'on':''}" data-voy="${NOVOY}" ${v.sel?'disabled':''}>NO VOY<small>${v.r<4?'Sigo jugando':'Me la juego'}</small></button></div>`+lis;
   if(e==='cambio')c=`<p class="dice">¿Te quedas con tu maletín o lo cambias?</p><div class="deci"><button class="${v.sel===QUEDA?'on':''}" data-voy="${QUEDA}" ${v.sel?'disabled':''}>Me quedo<small>con el ${v.m}</small></button><button class="${v.sel===CAMBIA?'on':''}" data-voy="${CAMBIA}" ${v.sel?'disabled':''}>Lo cambio<small>por el ${ot}</small></button></div>`+lis;
   if(e==='trato'||e==='final')c=e==='final'&&fin<0&&!v.tr?'<p class="dice">Mira la tele…</p>':`<p class="ofe"><small>${v.fun?'Habrías ganado':'Te llevas'}</small><b>${pesos(v.w)}</b></p>`;
