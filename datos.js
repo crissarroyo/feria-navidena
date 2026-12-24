@@ -10,7 +10,7 @@ const CANCIONES=[['cascabeles','Cascabeles','Jingle Bells',88.9],['posada','Para
 /* ---- Vas o no vas ---- */
 const MALETAS=[5,10,20,50,100,200,300,500,750,1000,1500,2000],ABREN=[4,3,2,1],pesos=v=>'$'+Number(v||0).toLocaleString('en-US');
 /* Segundos desde que producción confirma: cuándo se ve lo de adentro y cuándo se puede seguir. La tele y los celulares usan los mismos. */
-const TMP={mio:2.6,ve:3.5,abre:6.3,ofrece:1.4,cruza:2.2,ffin:6.7};
+const TMP={mio:2.6,ve:3.5,abre:6.3,ofrece:1.4,cuelga:2.35,cruza:2.2,ffin:6.7};
 const VOY=101,NOVOY=102,QUEDA=103,CAMBIA=104,azar=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
 const up10=v=>Math.ceil(v/10)*10,TS={'.sv':'timestamp'};
 const Q={
@@ -29,15 +29,16 @@ const Q={
  num:(S,p)=>S.num?.[p]||0,
  /* Reparte los números. Los que ya existen no cambian; quien llega tarde sigue después del último */
  numeros(S){const u={};let m=Math.max(0,...Object.values(S.num||{}));for(const{p,t}of Q.ladder(S))if((t||S.players[p].uid)&&!S.num?.[p])u['num/'+p]=++m;return u},
- /* Tómbola: q en el orden en que salieron, faltan los que siguen adentro */
- tom(S,v){const T=S.tom||{},q=Object.entries(T[v]||{}).filter(x=>x[1]?.p).sort((a,b)=>a[0]-b[0]).map(([k,x])=>({k:+k,...x})),ya=new Set(q.map(x=>x.p)),todos=Object.keys(S.num||{}).filter(p=>S.names?.[p]).sort((a,b)=>S.num[a]-S.num[b]);return{q,u:q.at(-1),todos,faltan:todos.filter(p=>!ya.has(p)&&!T.x?.[p])}},
+ /* Tómbola: q en el orden en que salieron, faltan los que siguen adentro. Los jugadores de «Vas o no vas» salen por tandas:
+    ahí q trae solo los de la tanda de ahorita (los que salieron después de vas/dt) y todas los trae a todos */
+ tom(S,v){const T=S.tom||{},todas=Object.entries(T[v]||{}).filter(x=>x[1]?.p).sort((a,b)=>a[0]-b[0]).map(([k,x])=>({k:+k,...x})),q=v==='b'?todas.filter(x=>x.t>(S.vas?.dt||0)):todas,ya=new Set(todas.map(x=>x.p)),todos=Object.keys(S.num||{}).filter(p=>S.names?.[p]).sort((a,b)=>S.num[a]-S.num[b]);return{q,u:q.at(-1),todas,k:todas.at(-1)?.k||0,todos,faltan:todos.filter(p=>!ya.has(p)&&!T.x?.[p])}},
  /* Qué canción va y en qué segundo: la tele y el panel sacan la misma cuenta */
  son(S,now){const s=S.cfg?.son||{},n=CANCIONES.length,L=CANCIONES.map(c=>c[3]+ENTRE),T=L.reduce((a,b)=>a+b,0),on=s.on!==false;let i=Math.max(0,CANCIONES.findIndex(c=>c[0]===s.k)),t=((on?now:s.p||now)-(s.t||0))/1000;t=(t%T+T)%T;while(t>=L[i]){t-=L[i];i=(i+1)%n}return{i,t,on,v:s.v??70}},
  /* Cómo va el juego. La elección del jugador llega en su propio renglón (players/p/t) como paso × 1000 + lo que eligió; la de producción, en vas/s */
  vas(S){
-  const v=S.vas||{},a=Object.entries(v.a||{}).filter(x=>x[1]).map(([k,x])=>({k:+k.slice(1),...x})).sort((x,y)=>x.k-y.k),r=v.r||1,antes=ABREN.slice(0,r-1).reduce((s,n)=>s+n,0),ya=new Set(a.map(x=>x.n)),fue=new Set(a.map(x=>x.v)),quedan=MALETAS.filter(m=>!fue.has(m)),libres=Array.from({length:12},(_,i)=>i+1).filter(n=>n!==v.m&&!ya.has(n));
+  const v=S.vas||{},hist=Object.entries(v.h||{}).map(([g,x])=>({g,...x})).sort((x,y)=>(x.t||0)-(y.t||0)),a=Object.entries(v.a||{}).filter(x=>x[1]).map(([k,x])=>({k:+k.slice(1),...x})).sort((x,y)=>x.k-y.k),r=v.r||1,antes=ABREN.slice(0,r-1).reduce((s,n)=>s+n,0),ya=new Set(a.map(x=>x.n)),fue=new Set(a.map(x=>x.v)),quedan=MALETAS.filter(m=>!fue.has(m)),libres=Array.from({length:12},(_,i)=>i+1).filter(n=>n!==v.m&&!ya.has(n));
   const cod=t=>{const c=Math.round((t||0)-(v.x||0)*1000);return(v.e==='mio'||v.e==='abre'&&libres.length>1)&&libres.includes(c)||v.e==='oferta'&&(c===VOY||c===NOVOY)||v.e==='cambio'&&(c===QUEDA||c===CAMBIA)?c:0},s1=cod(v.s),s2=v.p?cod(S.players?.[v.p]?.t):0;
-  return{...v,e:v.p?v.e||'':'',a,u:a.at(-1),r,faltan:ABREN[r-1]-(a.length-antes),quedan,libres,sel:s1||s2,mia:!s1&&!!s2,of:v.o?.['r'+r]?.m,hist:Object.entries(v.h||{}).map(([g,x])=>({g,...x})).sort((x,y)=>(x.t||0)-(y.t||0))}},
+  return{...v,e:v.p?v.e||'':'',a,u:a.at(-1),r,faltan:ABREN[r-1]-(a.length-antes),quedan,libres,sel:s1||s2,mia:!s1&&!!s2,of:v.o?.['r'+r]?.m,hist,yaj:Object.fromEntries(hist.filter(h=>h.t>(v.dt||0)&&!h.fun).map(h=>[h.p,h])),nuevos:Q.tom(S,'b').q.filter(x=>x.t>(v.j||0))}},
  /* Oferta del banco: el promedio de lo que queda, cada ronda más cerca de lo justo, con un regateo que sale del propio juego */
  oferta(v){const q=v.quedan,x=q.reduce((a,b)=>a+b,0)/q.length*[.4,.58,.78,.94][v.r-1]*(.94+.12*parseInt(sha256(v.g+'|'+v.r).slice(0,6),16)/0xffffff),p=x<10?1:x<150?5:x<1000?10:50;return Math.max(q[0],Math.min(q.at(-1),Math.round(x/p)*p))},
  result(S,r){ /* suma de los números revelados que coinciden con su sello */
@@ -53,14 +54,19 @@ const W={
  /* Pasos de «Vas o no vas»: todos los da producción */
  vas(S,k,d={}){
   const v=Q.vas(S),b={'vas/x':(v.x||0)+1,'vas/t':TS,'vas/s':null},n=v.sel,sale=(w,e,f={})=>({...b,'vas/e':e,'vas/w':w,['vas/h/'+v.g]:{p:v.p,w,t:TS,...(v.fun?{fun:true}:{})},...f}),cual=()=>v.quedan[azar(v.quedan.length)];
-  if(k==='juega')return{...b,'vas/g':Math.random().toString(36).slice(2,10),'vas/p':d.p,'vas/fun':d.fun||null,'vas/e':'pres','vas/r':1,'vas/m':null,'vas/a':null,'vas/o':null,'vas/w':null,'vas/f':null,'vas/c':null,'vas/tr':null};
+  if(k==='juega')return{...b,'vas/g':Math.random().toString(36).slice(2,10),'vas/p':d.p,'vas/fun':d.fun||null,'vas/e':'pres','vas/r':1,'vas/m':null,'vas/a':null,'vas/o':null,'vas/w':null,'vas/f':null,'vas/c':null,'vas/tr':null,'vas/j':TS};
+  /* Tanda nueva: se regresa a la tómbola en limpio. Si ya casi no quedan números, vuelven a entrar todos. */
+  if(k==='otros')return{...b,'vas/e':null,'vas/p':null,'vas/dt':TS,'cfg/ver':'b','cfg/raf':null,...(Q.tom(S,'b').faltan.length<2?{'tom/b':null}:{})};
+  /* Al pasar de la tómbola al juego: si salieron jugadores nuevos, lo anterior ya no cuenta */
+  if(k==='entra')return v.nuevos.length?{...b,'vas/e':null,'vas/p':null,'vas/dt':Math.min(...v.nuevos.map(x=>x.t))-1}:null;
   if(k==='quita')return{'vas/x':b['vas/x'],'vas/s':null};
   if(k==='elige')return{'vas/s':(v.x||0)*1000+d.c};
   if(k==='otro')return{...b,'vas/e':null,'vas/p':null};
   if(k==='empieza')return v.e==='pres'&&{...b,'vas/e':'mio'};
   if(k==='llama')return v.e==='abre'&&v.faltan<1&&{...b,'vas/e':'banco'};
   if(k==='contesta')return v.e==='banco'&&{...b,'vas/e':'habla'};
-  if(k==='ofrece')return v.e==='habla'&&{...b,'vas/e':'oferta',['vas/o/r'+v.r]:{m:Q.oferta(v),t:TS}};
+  if(k==='cuelga')return v.e==='habla'&&{...b,'vas/e':'cuelga'};
+  if(k==='ofrece')return(v.e==='cuelga'||v.e==='habla')&&{...b,'vas/e':'oferta',['vas/o/r'+v.r]:{m:Q.oferta(v),t:TS}};
   if(k==='ver')return v.e==='trato'&&{...b,'vas/e':'final','vas/tr':true,'vas/f':cual()};
   if(k!=='ok'||!n)return null;
   if(v.e==='mio')return{...b,'vas/e':'abre','vas/m':n};

@@ -5,7 +5,7 @@ const Foro=(()=>{
  let S={},now=()=>Date.now(),suena=()=>{},F=null,carga=null,activo=false,T0=-1e9,lento=false,ul=0,salta=true,vez=0;
  const hechos=new Set(),nom=p=>Q.name(S,p),io=k=>{k=Math.min(1,Math.max(0,k));return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2};
  /* Se arma antes de usarse, en un momento tranquilo, para que el cambio no se trabe */
- const prepara=()=>carga??=(async()=>{await Promise.all(['700','900'].map(w=>document.fonts.load(w+' 40px Montserrat','$¿'))).catch(()=>{});const m=await import('./foro3d.js?v=1'),f=m.creaForo($('f3'),{valores:MALETAS});await f.calienta();F=f})().catch(e=>{console.warn('foro 3D:',e?.message||e);$('foro').classList.add('plano')});
+ const prepara=()=>carga??=(async()=>{await Promise.all(['700','900'].map(w=>document.fonts.load(w+' 40px Montserrat','$¿'))).catch(()=>{});const m=await import('./foro3d.js?v=2'),f=m.creaForo($('f3'),{valores:MALETAS});await f.calienta();F=f})().catch(e=>{console.warn('foro 3D:',e?.message||e);$('foro').classList.add('plano')});
  const seg=t=>t?(now()-t)/1000:99;
  function estado(){
   const v=Q.vas(S),d=seg(v.t),e=v.e,T=(performance.now()-T0)/1000-CAIDA,s={luz:1,pose:'general',poseT:d,vals:{},idos:{},mio:v.m||0,mioT:e==='abre'&&!v.a.length?d:99,tono:'oro',sel:0,v,d,T};
@@ -18,6 +18,8 @@ const Foro=(()=>{
   if(e==='pres'){s.pose='lejos';s.tono='fiesta'}
   if(e==='banco'){s.pose='tel';s.tel=d;s.tono='rojo'}
   if(e==='habla'){s.tono='rojo';if(d<.95){s.pose='tel';s.cuelga=d/.9}else s.pose='ofi';s.poseT=d-.95;s.velo=Math.max(0,1-Math.abs(d-.95)*4)}
+  /* Cuelga el banquero, corte a negro y de vuelta a los maletines, a media luz y en silencio */
+  if(e==='cuelga'){const c=TMP.cuelga;if(d<c){s.pose='ofi';s.colgando=d;s.poseT=9;s.tono='rojo'}else s.callado=1;s.velo=Math.max(0,1-Math.abs(d-c)*3.2)}
   if(e==='oferta'){const z=d-1.15,fin=pesos(v.of);s.pose='pant';s.velo=Math.max(0,1-d*3.4);s.pant={tipo:'oferta',a:'EL BANCO OFRECE',b:z<0?'$ ? ? ?':z<1?'$'+String(Math.floor(1000+9000*Math.random())).slice(0,Math.max(2,String(v.of).length)):fin,c:[['VOY','Acepto '+(z<1?'la oferta':fin)],['NO VOY',v.r<ABREN.length?'Sigo jugando':'Me la juego']],sel:v.sel===VOY?0:v.sel===NOVOY?1:-1,t:d}}
   if(e==='cambio'){s.pose='par';s.par={otro:v.libres[0],t:d};s.marca=v.sel===QUEDA?v.m:v.sel===CAMBIA?v.libres[0]:0}
   if(e==='trato'){s.pose='pant';s.tono='fiesta';s.gana=d-.9<0?undefined:d-.9;s.pant={tipo:'trato',a:'¡'+nom(v.p).toUpperCase()+' SÍ VA!',b:pesos(v.w),pie:'Vendió su maletín en la ronda '+v.r,t:d}}
@@ -33,7 +35,7 @@ const Foro=(()=>{
   if(e==='abre'&&!v.a.length)da(k+'m',s.d,.3,fx('cruza',.6));
   if(s.ab&&!s.ab.final){const q=v.g+'a'+v.a.length;da(q,s.ab.t,0,fx('abre',.85,s.ab.t),1.5);da(q+'r',s.ab.t,3.15,fx(s.ab.alto?'mal':'bien',.85))}
   if(e==='banco'){const n=Math.floor(s.d/2.4);da(k+'t'+n,s.d,n*2.4,fx('timbre',.75))}
-  if(e==='habla')da(k+'h',s.d,.05,()=>suena('sello'));if(e==='oferta')da(k+'o',s.d,0,fx('oferta',.9,s.d));if(e==='trato')da(k+'w',s.d,.5,fx('trato',.95));
+  if(e==='habla')da(k+'h',s.d,.05,()=>suena('sello'));if(e==='cuelga')da(k+'u',s.d,0,fx('cuelga',.9,s.d));if(e==='oferta')da(k+'o',s.d,0,fx('oferta',.9,s.d));if(e==='trato')da(k+'w',s.d,.5,fx('trato',.95));
   if(e==='final'){if(v.c)da(k+'c',s.d,.1,fx('cruza',.8));if(s.z>=0){da(k+'f',s.z,0,fx('final',.9,s.z),3);da(k+'g',s.z,6.25,fx(v.tr?v.f>v.w?'mal':'bien':v.w>=200?'trato':v.w<=20?'poco':'bien',.95))}}
  }
  function textos(s){
@@ -41,14 +43,15 @@ const Foro=(()=>{
   if(e==='mio'){a='12 maletines de oro. El mayor trae '+pesos(MALETAS.at(-1));b=v.sel?`Eligió el ${v.sel}. ¿Es tu decisión final?`:N+', elige tu maletín'}
   if(e==='abre'){a='Ronda '+v.r;if(!v.a.length&&s.d<TMP.mio)b=`El ${v.m} se queda con ${N}`;else if(s.ab){a='Maletín '+s.ab.n;b=z<TMP.ve?'¿Qué trae?':s.ab.alto?`Se fueron ${pesos(s.ab.v)}`:`¡Fuera ${pesos(s.ab.v)}!`;c=z<TMP.ve?'':s.ab.alto?'mal':'bien'}else if(v.faltan<1){b='Viene la oferta del banco'}else b=v.sel?`¿Abrimos el ${v.sel}?`:v.faltan===1?`${N}, abre uno más`:`${N}, abre ${v.faltan} maletines`}
   if(e==='banco'){b='Está llamando el banco';c='mal'}if(e==='habla'){b='El banco está haciendo su oferta';c='mal'}
+  if(e==='cuelga'){const y=s.d<TMP.cuelga;b=y?'El banco colgó':'El banco ya tiene su oferta';if(y)c='mal';else a='Ronda '+v.r}
   if(e==='oferta'){a='Quedan '+v.quedan.length+' maletines cerrados';b=v.sel?'¿Es tu decisión final?':N+', ¿vas o no vas?'}
   if(e==='cambio'){const o=v.libres[0];a='Ya nada más quedan 2';b=v.sel===QUEDA?`Se queda con el ${v.m}. ¿Es tu decisión final?`:v.sel===CAMBIA?`Lo cambia por el ${o}. ¿Es tu decisión final?`:`¿Te quedas con el ${v.m} o lo cambias por el ${o}?`}
   if(e==='final'){a=v.tr?'¿Qué había en su maletín?':'La hora de la verdad';b=s.z<TMP.ffin?`Vamos a abrir el ${v.m}`:`El ${v.m} traía ${pesos(v.f)}`}
   if(s.T<9&&e)b=a='';cls($('fbar'),(b?'ve ':'')+c+(v.sel&&!s.ab?' duda':''));if(b){set($('ft1'),a);set($('ft2'),b);$('ft2').style.fontSize=Math.min(62,1060/(b.replace(/&#\d+;/g,'x').length*.60))+'px'}
   /* quiénes juegan */
-  const L=e||s.T<6?[]:Q.tom(S,'b').q.slice(-4),H=Object.fromEntries(v.hist.map(x=>[x.p,x]));set($('fcand'),L.length?`<p>${v.hist.length?'¿Quién sigue?':'Esta noche juegan'}</p><div>`+L.map(x=>`<span class="${H[x.p]?'ya':''}"><i>${x.n}</i><b style="font-size:${Math.min(60,(1120/L.length-190)/(nom(x.p).length*.72))}px">${esc(nom(x.p))}</b>${H[x.p]?`<em>${H[x.p].fun?'Por diversión':'Se llevó '+pesos(H[x.p].w)}</em>`:''}</span>`).join('')+'</div>':'');
+  const L=e||s.T<6?[]:Q.tom(S,'b').q.slice(-4),H=v.yaj;set($('fcand'),L.length?`<p>${L.some(x=>H[x.p])?L.every(x=>H[x.p])?'Ya jugaron':'¿Quién sigue?':v.hist.length?'Ahora juegan':'Esta noche juegan'}</p><div>`+L.map(x=>`<span class="${H[x.p]?'ya':''}"><i>${x.n}</i><b style="font-size:${Math.min(60,(1120/L.length-190)/(nom(x.p).length*.72))}px">${esc(nom(x.p))}</b>${H[x.p]?`<em>${H[x.p].fun?'Por diversión':'Se llevó '+pesos(H[x.p].w)}</em>`:''}</span>`).join('')+'</div>':'');
   set($('fgran'),e==='pres'?`<div><small>${v.fun?'Ronda por diversión':'Es turno de'}</small><b style="font-size:${Math.min(250,1500/(nom(v.p).length*.72))}px">${N}</b></div>`:'');
-  set($('fmio'),e==='abre'&&!s.ab&&(v.a.length||s.d>TMP.mio)||e==='oferta'&&s.d>1.4?`Maletín<br>de ${N}`:'');
+  set($('fmio'),e==='abre'&&!s.ab&&(v.a.length||s.d>TMP.mio)||e==='oferta'&&s.d>1.4||e==='cuelga'&&s.d>TMP.cuelga+.4?`Maletín<br>de ${N}`:'');
   const r=e==='final'&&s.z>TMP.ffin+1;set($('fres'),r?`<b style="font-size:${Math.min(76,1100/((nom(v.p).length+16)*.64))}px">${N} se lleva ${pesos(v.w)}</b><span>${v.fun?'Esta ronda fue por diversión':v.tr?v.f<v.w?'¡Hizo buen trato con el banco!':v.f>v.w?'El banco se salió con la suya':'Quedaron a mano':v.w>=1000?'¡Le ganó al banco!':'Se la jugó hasta el final'}</span>`:'');
  }
  /* Sin 3D (aparato muy sencillo): los mismos maletines, en dibujo fijo */

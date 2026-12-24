@@ -62,7 +62,7 @@ function hazSonido(ac){
   if(puesta!==q.i||el.readyState<1)return;if(q.t<d-.4){if(Math.abs(el.currentTime-q.t)>1.2)el.currentTime=q.t;if(el.paused)el.play().catch(()=>{})}
  };X.pista=()=>({cual,t:el?.currentTime,suena:!!el&&!el.paused,caja,bajadas:urls.filter(Boolean).length});
  /* Foro de «Vas o no vas»: golpes, público y camas que se repiten. Se bajan completos antes de usarse. */
- const FORO=['cama','entra','nombre','sel','abre','bien','mal','timbre','banco','oferta','trato','final','poco','cruza'],fb={},fl={},DUR={cama:36.923,banco:9.6},gfx=ac.createGain(),gca=ac.createGain();gfx.connect(tot);gca.connect(tot);
+ const FORO=['cama','entra','nombre','sel','abre','bien','mal','timbre','banco','oferta','trato','final','poco','cruza','cuelga'],fb={},fl={},DUR={cama:36.923,banco:9.6},gfx=ac.createGain(),gca=ac.createGain();gfx.connect(tot);gca.connect(tot);
  const trF=n=>fb[n]??=fetch('musica/foro/'+n+'.mp3?v=1').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(e=>{delete fb[n];return null}),nace=(b,v,g,lazo,en=0)=>{const s=ac.createBufferSource(),k=ac.createGain();s.buffer=b;if(lazo){s.loop=true;s.loopEnd=Math.min(b.duration,lazo)}k.gain.value=v;s.connect(k);k.connect(g);s.start(ac.currentTime+.01,en);return{s,k}};
  X.foroTrae=()=>FORO.reduce((p,n)=>p.then(()=>trF(n)),Promise.resolve());
  X.foro=(n,v=1,en=0)=>{const t=performance.now();trF(n).then(b=>{const q=en+(performance.now()-t)/1000;if(b&&q-en<1.5&&q<b.duration)nace(b,v,gfx,0,q)})};

@@ -38,7 +38,7 @@ const Tele=(()=>{
  /* ---- Qué escena toca ---- */
  const acabo={}; // a qué hora terminó cada rifa, para no regresar a ella después de la despedida
  function toca(){
-  const f=S.cfg?.phase;if(f==='play')return'feria';if(f!=='final')return'plaza';if(S.cfg.ver)return S.cfg.ver==='v'?'vas':'tombola';const r=S.cfg.raf,x=S.raffle?.[r];if(!x)return Q.tom(S,'b').q.length?'fin':'cierre';
+  const f=S.cfg?.phase;if(f==='play')return'feria';if(f!=='final')return'plaza';if(S.cfg.ver)return S.cfg.ver==='v'?'vas':'tombola';const r=S.cfg.raf,x=S.raffle?.[r];if(!x)return Q.tom(S,'b').todas.length?'fin':'cierre';
   if(x.stage==='spin'){const falta=RIFAS.some(k=>Q.sold(S,k)&&S.raffle?.[k]?.stage!=='spin');if(!falta&&(acabo[x.id]?now()-acabo[x.id]>14000:now()-x.spinAt>90000))return'fin'}
   return'rifa';
  }
@@ -98,9 +98,11 @@ const Tele=(()=>{
   tombola:{entra(){TB=null},pinta(){tombola()}},
   /* El foro: aquí se cambia de mundo */
   vas:{pinta(){Foro.pinta(S)}},
-  fin:{entra(){const id=cambio,w=RIFAS.map(r=>[r,Q.result(S,r)]).filter(x=>x[1].win),z=Q.tom(S,'b').q;$('np')._h=null;$('nh').textContent=z.length?'¡Feliz Navidad!':'Ganadores de las rifas';$('nh').className=z.length?'':'chico';set($('np'),w.map(([r,o])=>[muneco(o.t[o.win-1],{},false)+obj(r),nom(o.t[o.win-1]),S.cfg.gift[r]]).concat(z.length?z.slice(0,w.length?2:6).map(x=>[muneco(x.p,{},false)+ob('ticket','tkt'),nom(x.p),(h=>h&&!h.fun?'Se llevó '+pesos(h.w):'Vas o no vas')(Q.vas(S).hist.find(h=>h.p===x.p))]):[]).map((x,i)=>`<div class="papel" style="animation-delay:${.5+i*.35}s"><div class="du">${x[0]}</div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join(''));$('np').classList.toggle('muchos',w.length+z.length>4);coloca($('ng'),gente(),hilera(1028),undefined,'brinca');[...$('ng').children].forEach(x=>x.firstChild.style.animationDelay=-Math.random()+'s');setTimeout(()=>{if(id===cambio){suena('gana');confeti(420)}},700)},
-   pinta(){const z=Q.tom(S,'b').q.length,c=Q.ladder(S)[0];$('nc').textContent=!z?'Sigue la tómbola de regalos. ¿Ya viste cuál es tu número?':c?.t?`Primer lugar de la ladder: ${nom(c.p)}`:'¡Gracias por venir!'}},
+  fin:{entra(){const id=cambio,w=RIFAS.map(r=>[r,Q.result(S,r)]).filter(x=>x[1].win),z=jugaron(5-w.length);$('np')._h=null;$('nh').textContent=z.length?'¡Feliz Navidad!':'Ganadores de las rifas';$('nh').className=z.length?'':'chico';set($('np'),w.map(([r,o])=>[muneco(o.t[o.win-1],{},false)+obj(r),nom(o.t[o.win-1]),S.cfg.gift[r]]).concat(z.length?z.map(x=>[muneco(x.p,{},false)+ob('ticket','tkt'),nom(x.p),x.w?'Se llevó '+pesos(x.w):'Vas o no vas']):[]).map((x,i)=>`<div class="papel" style="animation-delay:${.5+i*.35}s"><div class="du">${x[0]}</div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join(''));$('np').classList.toggle('muchos',w.length+z.length>4);coloca($('ng'),gente(),hilera(1028),undefined,'brinca');[...$('ng').children].forEach(x=>x.firstChild.style.animationDelay=-Math.random()+'s');setTimeout(()=>{if(id===cambio){suena('gana');confeti(420)}},700)},
+   pinta(){const z=Q.tom(S,'b').todas.length,c=Q.ladder(S)[0];$('nc').textContent=!z?'Sigue la tómbola de regalos. ¿Ya viste cuál es tu número?':c?.t?`Primer lugar de la ladder: ${nom(c.p)}`:'¡Gracias por venir!'}},
  };
+ /* Los que jugaron «Vas o no vas» y lo que se llevaron; si aún no juega nadie, los que salieron */
+ const jugaron=n=>{const m={};for(const h of Q.vas(S).hist)if(!h.fun)m[h.p]=(m[h.p]||0)+h.w;const l=Object.entries(m).map(([p,w])=>({p,w})).sort((a,b)=>b.w-a.w);return(l.length?l:Q.tom(S,'b').todas).slice(0,Math.max(2,n))};
  const mejor=(d,X=S)=>{let b=null;for(const p in X.plays||{}){const s=Q.best(X,p,d);if(X.names?.[p]&&s&&(!b||s>b.s))b={p,s}}return b};
  function caso(p,t,der,oro){if(esc0!=='feria')return;const x=document.createElement('div');x.className='caso en'+(oro?' oro':'');x.innerHTML=`${cabeza(p)}<span><b>${esc(nom(p))}</b>${t}</span><u>${der}</u>`;$('fe').prepend(x);while($('fe').children.length>5)$('fe').lastChild.remove()}
  /* Compara el estado nuevo con el anterior y cuenta lo que pasó */
