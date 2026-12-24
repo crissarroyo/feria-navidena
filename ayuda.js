@@ -1,5 +1,5 @@
 /* Ayuda: guía de inicio, explicación de cada pantalla y mini tutoriales. Solo arma lo que se ve; nunca toca los datos. */
-const ob=(k,c='')=>`<img class="ob ${c}" src="objetos/${k}.webp?v=1" alt="" width="160" height="160" draggable="false">`;
+const ob=(k,c='')=>`<img class="ob ${c}" src="objetos/${k}.webp?v=2" alt="" width="160" height="160" draggable="false">`;
 /* El dibujo del premio sale de su nombre; si no lo reconoce, usa la caja de regalo */
 const PREMIOS=[[/espum/,'espumador','Es un espumador de leche de mano: aprietas el botón y hace espuma para tu café o tu chocolate.'],[/audif|airpod|buds/,'audifonos','Son audífonos inalámbricos, con su estuche para cargarlos.'],[/cafet/,'cafetera','Es una cafetera de filtro, de las que hacen varias tazas a la vez.']];
 const premio=n=>{const q=String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),x=PREMIOS.find(p=>p[0].test(q));return x?{o:x[1],t:x[2]}:{o:'regalo',t:''}};
@@ -13,12 +13,12 @@ const TUTO={
  tiro:{p:[RATON?'Haz clic en la bola, arrastra hacia arriba y suelta.':'Desliza el dedo hacia arriba para lanzar la bola.','Entre más rápido, más lejos llega.','Métela en las chimeneas. La más lejana vale más.'],d:'8 tiros',e:['Mete 2 tiros','Mete 5 tiros']},
  gorros:{p:['Fíjate qué gorro tapa la moneda.','Los gorros se revuelven. ¡No lo pierdas de vista!',(RATON?'Haz clic en':'Toca')+' el gorro donde quedó.'],d:'3 rondas',e:['Atínale a 2','Atínale a las 3']},
  torre:{p:['El regalo se mueve solo.',(RATON?'Haz clic':'Toca la pantalla')+' para soltarlo justo encima del otro.','Lo que sobra se corta. Si cae fuera, se acaba.'],d:'Hasta 20 regalos',e:['Apila 5 regalos','Apila 10 regalos']}};
-const extrasHTML=id=>`<div class="ext"><b>Moneditas extra</b>${TUTO[id].e.map((t,i)=>`<span>${ob('moneda','mo')}<b>+${i+1}</b>${t}</span>`).join('')}</div>`;
+const extrasHTML=id=>`<div class="ext"><b>Moneditas extra</b>${TUTO[id].e.map((t,i)=>`<span>${ob('moneda_q','mo')}<b>+${i+1}</b>${t}</span>`).join('')}</div>`;
 const tutoHTML=id=>`<div class="pant" style="--c:${DOORS.find(d=>d.id===id).c}"><canvas data-demo="${id}" aria-label="Demostración de cómo se juega"></canvas><b>${TUTO[id].d}</b></div>${pasosHTML(TUTO[id].p)}`;
 
 const DULCES=['Bubulubu','Mazapán','Dedos Indy','Lucas Gusano','Salsagheti','Crankys','Picafresas','Paletas de cajeta','Pecositas'];
 /* ---- Explicación de cada pantalla ---- */
-const barra=(S,esc)=>`<div class="barra"><div><span class="coins">${ob('moneda','coin')}35</span><i></i><b>Tus moneditas</b></div><div><span class="reloj">42:10</span><i></i><b>Tiempo que queda</b></div><div><span class="yo">${monito('1-2-4-1-6')}<span>Tú</span></span><i></i><b>Quién juega</b></div></div>`;
+const barra=(S,esc)=>`<div class="barra"><div><span class="coins">${ob('moneda_q','coin')}35</span><i></i><b>Tus moneditas</b></div><div><span class="reloj">42:10</span><i></i><b>Tiempo que queda</b></div><div><span class="yo">${monito('1-2-4-1-6')}<span>Tú</span></span><i></i><b>Quién juega</b></div></div>`;
 function tema(k,S,esc){
  const C=S.cfg,I=C?.items||{},g=C?.gift||{},max=i=>`Máximo ${I[i]?.l??1} por persona.`,p=(...a)=>a.map(x=>`<p>${x}</p>`).join(''),art=o=>`<div class="vit">${ob(o)}</div>`;
  if(k.startsWith('juego-')){const id=k.slice(6);return[DOORS.find(d=>d.id===id).n,tutoHTML(id)+extrasHTML(id)]}
@@ -34,7 +34,7 @@ function tema(k,S,esc){
   rifa:()=>['Cómo funciona la rifa','<canvas class="rul" data-rul="1" aria-label="Ejemplo de la ruleta"></canvas>'+pasosHTML(['Cada boleto es un lugar en la ruleta, con el nombre de su dueño.','Todos escriben un número del 1 al 100. Nadie ve el de los demás.','Se suman todos los números. La luz avanza esos pasos.','Donde se detiene la luz, ese boleto gana.'])+p('El resultado sale de los números de todos, no de una sola persona.','<b>¿No tienes boletos?</b> Escribe tu número de todos modos: también cuenta en la suma.')],
   ladder:()=>['La ladder',art('ticket')+p('Es la tabla de posiciones. Suma tu mejor partida de cada una de las 4 puertas.','Al final, el primer lugar gana 3 tickets azules, el segundo 2 y el tercero 1. Sirven para los otros juegos de la noche.','<b>¿Quieres subir?</b> Juega la puerta donde llevas menos puntos: solo cuenta la mejor de tus 3 partidas.')],
   cierre:()=>['La puerta final',pasosHTML(['Se reparten los sobres negros. Pasa por los tuyos.','Empiezan las rifas, una por una. Salen solas en esta pantalla.','Cuando aparezca el cuadro, escribe un número del 1 al 100. Tienes 30 segundos.'])+'<p><button data-ay="rifa">¿Cómo funciona la rifa?</button></p>'],
-  panel:()=>['Tu guía de la noche',pasosHTML(['<b>Espera.</b> Cuando todos estén en la plaza, toca «Abrir el juego».','<b>Jugando.</b> En «Entregas» sale quién canjeó dulces. Dáselos y toca «Entregado».','<b>Cierre.</b> Cuando se acabe el tiempo, toca «Cerrar tienda e ir al final» y reparte los sobres.','<b>Rifas.</b> Lánzalas en orden. No cierres ni bloquees tu celular: es el que las hace avanzar.'])+p('<b>¿Alguien cambió de celular o tomó otro nombre?</b> En «Gente», toca «Liberar» junto a ese nombre.','<b>¿Llegó alguien tarde?</b> En «Gente», toca «Dejar entrar a más gente».')],
+  panel:()=>['Tu guía de la noche',pasosHTML(['<b>Espera.</b> Cuando todos estén en la plaza, toca «Abrir el juego».','<b>Jugando.</b> En «Entregas» sale quién canjeó dulces. Dáselos y toca «Entregado».','<b>Cierre.</b> Cuando se acabe el tiempo, toca «Cerrar tienda e ir al final» y reparte los sobres.','<b>Rifas.</b> Lánzalas en orden. No cierres ni bloquees tu celular: es el que las hace avanzar.'])+p('<b>¿Alguien cambió de celular o tomó otro nombre?</b> En «Gente», toca «Liberar» junto a ese nombre.','<b>¿Llegó alguien tarde?</b> En «Gente», toca «Dejar entrar a más gente».','<b>¿Quieres verlo en una tele?</b> En «Más», toca «Abrir la pantalla» desde una computadora conectada a ella.')],
  }[k]||(()=>tema('puertas',S,esc)))();
 }
 const INDICE=[['puertas','Las puertas'],['tienda','La Tiendita'],['rifa','La rifa'],['ladder','La ladder'],['arriba','La barra de arriba']];
