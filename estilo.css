@@ -200,3 +200,5 @@ body:has(#panel) #aviso{top:auto;bottom:calc(18px + var(--b));transform:translat
 .gb2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.vol{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;align-items:center;text-align:center;margin-top:10px}.vol button{font-size:24px;line-height:1;padding:4px}
 .canc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.canc button{padding:8px 10px;font-size:15px;line-height:1.15;text-align:left}.canc small{display:block;font-weight:700;font-size:12.5px;color:var(--soft);margin-top:2px}.canc .on small{color:var(--ink)}
 #ci-b:empty{display:none}
+/* Entrada de Vas o no vas */
+#va-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}#va-l:empty{display:none}#va-l .papel{margin:0;display:grid;justify-items:center;gap:8px;padding:16px 8px}#va-l .m{width:92px;max-width:none;font-size:0}#va-l .mio{background:var(--gold)}#va-l span b{font:400 21px/1.1 "Lilita One",sans-serif;overflow-wrap:anywhere}#va-a{margin:18px auto 0;max-width:420px}#va-a:empty{display:none}

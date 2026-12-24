@@ -13,3 +13,9 @@ Juego web para una noche: lobby, cuatro puertas con juegos, moneditas, tiendita,
 - `database.rules.json`: reglas de Firebase Realtime Database. Antes de publicarlas hay que cambiar `CORREO_DEL_ADMINISTRADOR`.
 
 Modo de prueba, con jugadores simulados y sin tocar la base: agregar `?prueba` a la dirección (también en `tele.html?prueba`, en el mismo navegador). Al cambiar un archivo, subir el número `?v=` en `index.html` para que los celulares lo tomen.
+
+## Publicar cambios
+
+Al publicar una versión nueva hay que subir el mismo número en `version.txt` y en los `?v=` de `index.html` y `tele.html`. La pantalla de la tele y los celulares lo revisan solos y se actualizan sin que nadie toque nada: la tele espera a que termine la rifa o la tómbola, y los celulares a que nadie esté jugando.
+
+`pantalla.html` es lo que se manda al Chromecast: un marco con `tele.html` adentro, para que se pueda actualizar sin cortar la transmisión.
