@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<title>Feria navideña</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#86091f">
+<link rel="preload" href="fuentes/lilita.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/nunito-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fuentes/nunito-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="objetos/moneda.webp?v=2" as="image">
+<link rel="preload" href="objetos/regalo.webp?v=2" as="image">
+<link rel="stylesheet" href="estilo.css?v=18">
+</head>
+<body>
+<canvas id="fondo" aria-hidden="true"></canvas>
+<header id="hud" hidden></header>
+<main id="app"><div class="centro"><h1>Feria navideña</h1><p>Abriendo la feria…</p></div></main>
+<nav id="nav" hidden></nav>
+<div id="hoja" hidden></div>
+<div id="gira">Gira tu celular para jugar</div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<script src="config.js?v=18"></script>
+<script src="arte.js?v=18"></script>
+<script src="juegos.js?v=18"></script>
+<script src="datos.js?v=18"></script>
+<script src="ayuda.js?v=18"></script>
+<script src="app.js?v=18"></script>
+</body>
+</html>
