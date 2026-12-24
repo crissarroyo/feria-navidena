@@ -5,10 +5,13 @@
 <title>Feria navideña en la tele</title>
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="tele.css?v=17">
+<link rel="stylesheet" href="tele.css?v=18">
+<link rel="stylesheet" href="foro.css?v=18">
 </head>
 <body>
 <div id="marco"><div id="tv">
+ <div id="foro" hidden><canvas id="f3" width="1920" height="1080" aria-hidden="true"></canvas><div id="fplano"></div><div id="fgran"></div><div id="fmio"></div><div id="fcand"></div><div id="fres"></div><div id="fbar"><p id="ft1"></p><p id="ft2"></p></div></div>
+ <div id="set">
  <canvas id="cielo" width="1920" height="1640" aria-hidden="true"></canvas>
  <canvas id="nieve" width="1920" height="1080" aria-hidden="true"></canvas>
 
@@ -49,14 +52,13 @@
   <div class="papel orden"><h2 id="tl"></h2><div id="to"></div></div>
  </section>
 
- <section class="e" id="e-vas"><h1>¿Vas o no vas?</h1><div id="vj"></div><p class="placa" id="vt"></p></section>
-
  <section class="e" id="e-fin"><h1 id="nh">¡Feliz Navidad!</h1><div class="premios" id="np"></div><p class="placa" id="nc"></p><div class="gente" id="ng"></div></section>
 
  <div id="abre" hidden></div>
  <div id="letrero"></div>
  <div id="telon"><i></i><i></i></div>
  <canvas id="conf" width="1920" height="1080" aria-hidden="true"></canvas>
+ </div>
  <button id="prende"><b>Encender la tele</b><span>Toca aquí para empezar, con sonido</span></button>
 </div></div>
 <div id="mando"></div>
@@ -67,12 +69,13 @@
 <button id="toca" hidden>Toca aquí para que suene</button>
 <p id="pasa" hidden>Se está viendo en la tele. Deja abierta esta pestaña.</p>
 <p id="red" hidden>Sin internet. Se actualiza sola cuando regrese.</p>
-<script src="config.js?v=17"></script>
-<script src="arte.js?v=17"></script>
-<script src="juegos.js?v=17"></script>
-<script src="datos.js?v=17"></script>
-<script src="sonido.js?v=17"></script>
-<script src="tele.js?v=17"></script>
-<script src="tele-viva.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="arte.js?v=18"></script>
+<script src="juegos.js?v=18"></script>
+<script src="datos.js?v=18"></script>
+<script src="sonido.js?v=18"></script>
+<script src="foro.js?v=18"></script>
+<script src="tele.js?v=18"></script>
+<script src="tele-viva.js?v=18"></script>
 </body>
 </html>

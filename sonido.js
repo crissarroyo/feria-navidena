@@ -48,19 +48,26 @@ function hazSonido(ac){
    else if(bi<s.a.length){const a=C[s.a[bi++]];nota(H(a[0]),tb,q*1.6,.13,{tipo:'triangle',en:mus});for(let k=1;k<s.com;k++){if(s.com===4&&k===2)nota(H(a[0]+7),tb+k*q,q*1.2,.09,{tipo:'triangle',en:mus});for(const m of a.slice(1))nota(H(m),tb+k*q,q*.9,.03,{en:mus})}if(s.com===4)for(let k=0;k<4;k++)cascabel(tb+k*q,.018,mus);tb+=q*s.com}
    else{ci=(ci+1)%CANTOS.length;ni=bi=0;tn=tb=Math.max(tn,tb)+1.2}}};
  CANTOS.forEach(s=>s.a=s.ac.split(' '));
- let kb=1,kv=1,el=null,cual=-1,puesta=-1,espera=0;const urls=[];
- const nivel=(s=.3)=>mus.gain.setTargetAtTime(vivo?.36*kb*kv:0,ac.currentTime,s);
+ let vaS=true,kb=1,kv=1,el=null,cual=-1,puesta=-1,espera=0;const urls=[];
+ const nivel=(s=.3)=>{mus.gain.setTargetAtTime(vivo?.36*kb*kv:0,ac.currentTime,s);X.nodos.cama?.gain.setTargetAtTime(vivo&&vaS?Math.min(1.3,kv):0,ac.currentTime,s)};
  X.musica=on=>{vivo=on;const t=ac.currentTime;mus.gain.cancelScheduledValues(t);nivel(.15);if(on&&tn<t){ni=bi=0;tn=tb=t+.15}if(!on)el?.pause()};
  X.baja=k=>{if(kb!==k){kb=k;nivel(.4)}};
  /* Pistas: se bajan completas para que un corte de internet no las pare */
  const trae=i=>urls[i]??=fetch('musica/'+CANCIONES[i][0]+'.mp3?v=1').then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>URL.createObjectURL(b)).catch(e=>{urls[i]=undefined;throw e});
  let bajando=false;const todas=async i=>{if(bajando)return;bajando=true;for(let k=1;k<CANCIONES.length;k++)for(let v=0;v<20;v++)try{await trae((i+k)%CANCIONES.length);break}catch(e){await new Promise(r=>setTimeout(r,6000))}};
  X.lista=q=>{ /* q = Q.son: qué canción va y en qué segundo */
-  const v=(q.v/70)**1.5;if(kv!==v){kv=v;nivel()}if(!el){if(!ac.createMediaElementSource)return;el=new Audio();ac.createMediaElementSource(el).connect(mus)}
+  const v=(q.v/70)**1.5;if(kv!==v||vaS!==q.on){kv=v;vaS=q.on;nivel()}if(!el){if(!ac.createMediaElementSource)return;el=new Audio();ac.createMediaElementSource(el).connect(mus)}
   if(!vivo||!q.on){el.pause();caja=false;return}const d=CANCIONES[q.i][3];
   if(cual!==q.i){if(performance.now()<espera)return;const i=cual=q.i;el.pause();trae(i).then(u=>{if(cual!==i)return;caja=false;puesta=i;el.src=u;el.load();todas(i)}).catch(()=>{if(cual===i){cual=-1;espera=performance.now()+5000;caja=true}});return}
   if(puesta!==q.i||el.readyState<1)return;if(q.t<d-.4){if(Math.abs(el.currentTime-q.t)>1.2)el.currentTime=q.t;if(el.paused)el.play().catch(()=>{})}
  };X.pista=()=>({cual,t:el?.currentTime,suena:!!el&&!el.paused,caja,bajadas:urls.filter(Boolean).length});
+ /* Foro de «Vas o no vas»: golpes, público y camas que se repiten. Se bajan completos antes de usarse. */
+ const FORO=['cama','entra','nombre','sel','abre','bien','mal','timbre','banco','oferta','trato','final','poco','cruza'],fb={},fl={},DUR={cama:36.923,banco:9.6},gfx=ac.createGain(),gca=ac.createGain();gfx.connect(tot);gca.connect(tot);
+ const trF=n=>fb[n]??=fetch('musica/foro/'+n+'.mp3?v=1').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).catch(e=>{delete fb[n];return null}),nace=(b,v,g,lazo,en=0)=>{const s=ac.createBufferSource(),k=ac.createGain();s.buffer=b;if(lazo){s.loop=true;s.loopEnd=Math.min(b.duration,lazo)}k.gain.value=v;s.connect(k);k.connect(g);s.start(ac.currentTime+.01,en);return{s,k}};
+ X.foroTrae=()=>FORO.reduce((p,n)=>p.then(()=>trF(n)),Promise.resolve());
+ X.foro=(n,v=1,en=0)=>{const t=performance.now();trF(n).then(b=>{const q=en+(performance.now()-t)/1000;if(b&&q-en<1.5&&q<b.duration)nace(b,v,gfx,0,q)})};
+ X.cama=(n,v)=>{for(const k in fl)if(k!==n||!v){const x=fl[k];delete fl[k];x.no=1;if(x.k){x.k.gain.setTargetAtTime(0,ac.currentTime,.3);x.s.stop(ac.currentTime+1.8)}}if(!n||!v)return;const x=fl[n];if(x){if(x.v!==v){x.v=v;x.k?.gain.setTargetAtTime(v,ac.currentTime,.35)}return}const y=fl[n]={v};trF(n).then(b=>{if(!b||y.no)return;Object.assign(y,nace(b,.0001,gca,DUR[n]));y.k.gain.setTargetAtTime(y.v,ac.currentTime,.5)})};
+ X.nodos.foro=gfx;X.nodos.cama=gca;
  X.volumen=v=>tot.gain.setTargetAtTime(v,ac.currentTime,.03);X.sigue=sigue;if(typeof setInterval!=='undefined'&&!ac.startRendering)setInterval(sigue,120);
  return X;
 }

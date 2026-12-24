@@ -42,11 +42,13 @@ const Tele=(()=>{
   if(x.stage==='spin'){const falta=RIFAS.some(k=>Q.sold(S,k)&&S.raffle?.[k]?.stage!=='spin');if(!falta&&(acabo[x.id]?now()-acabo[x.id]>14000:now()-x.spinAt>90000))return'fin'}
   return'rifa';
  }
- const CAM={plaza:330,feria:0,cierre:60,rifa:540,tombola:200,vas:200,fin:0},BAJA={rifa:.12,feria:.6,tombola:.35,vas:.35};
+ const CAM={plaza:330,feria:0,cierre:60,rifa:540,tombola:200,fin:0},BAJA={rifa:.12,feria:.6,tombola:.35,vas:0};
  function escena(){
   const e=toca();if(e===esc0)return;const ant=esc0;esc0=e;const id=++cambio;cola.length=0;suena('calla');
-  const pon=()=>{if(id!==cambio)return;document.querySelectorAll('.e').forEach(x=>x.classList.toggle('on',x.id==='e-'+e));camara(CAM[e]);$('abre').hidden=true;for(const i of['pg','fg','rg','ng'])$(i).replaceChildren();if(e!=='rifa')suelta();if(e!=='tombola')TB=null;E[e].entra?.();E[e].pinta()};
-  son?.baja(BAJA[e]||1);
+  const pon=()=>{if(id!==cambio)return;document.querySelectorAll('.e').forEach(x=>x.classList.toggle('on',x.id==='e-'+e));camara(CAM[e]??0);$('abre').hidden=true;for(const i of['pg','fg','rg','ng'])$(i).replaceChildren();if(e!=='rifa')suelta();if(e!=='tombola')TB=null;E[e].entra?.();E[e].pinta()};
+  son?.baja(BAJA[e]??1);const mio=()=>id===cambio;
+  if(e==='vas'){$('telon').className='';if(!ant)pon();return Foro.entra(!!ant,mio)}
+  if(ant==='vas')return Foro.sale(()=>{if(mio())pon()});
   if(e==='feria'&&ant==='plaza'){pon();apertura(id);return}
   if(!ant)return pon();suena('telon');$('telon').className='ce';setTimeout(pon,600);setTimeout(()=>{if(id===cambio)$('telon').className=''},780);
  }
@@ -94,9 +96,9 @@ const Tele=(()=>{
     $('cn').textContent=!tot?'Con este número juegan en las tómbolas.':f?f===1?'Falta 1 sobre negro por entregar':`Faltan ${f} sobres negros por entregar`:'¡Sobres entregados! Ya vienen las rifas.'}},
   rifa:{pinta(){rifa()}},
   tombola:{entra(){TB=null},pinta(){tombola()}},
-  /* Entrada del juego: aquí mismo se va a jugar */
-  vas:{entra(){const id=cambio;$('vj')._h=null;setTimeout(()=>{if(id===cambio){suena('aviso');confeti(200)}},700)},pinta(){const q=Q.tom(S,'b').q.slice(-4);set($('vj'),q.map((x,i)=>`<div class="papel" style="animation-delay:${.25+i*.3}s"><i>${x.n}</i>${muneco(x.p,{},false)}<b style="font-size:${letra(nom(x.p),500,112)}px">${esc(nom(x.p))}</b></div>`).join(''));$('vj').className=q.length>2?'varios':'';$('vt').textContent=q.length?'Ya casi empieza. ¡Vengan los jugadores!':'Primero hay que sacar a los 2 jugadores'}},
-  fin:{entra(){const id=cambio,w=RIFAS.map(r=>[r,Q.result(S,r)]).filter(x=>x[1].win),z=Q.tom(S,'b').q;$('np')._h=null;$('nh').textContent=z.length?'¡Feliz Navidad!':'Ganadores de las rifas';$('nh').className=z.length?'':'chico';set($('np'),w.map(([r,o])=>[muneco(o.t[o.win-1],{},false)+obj(r),nom(o.t[o.win-1]),S.cfg.gift[r]]).concat(z.length?z.slice(0,w.length?2:6).map(x=>[muneco(x.p,{},false)+ob('ticket','tkt'),nom(x.p),'Vas o no vas']):[]).map((x,i)=>`<div class="papel" style="animation-delay:${.5+i*.35}s"><div class="du">${x[0]}</div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join(''));$('np').classList.toggle('muchos',w.length+z.length>4);coloca($('ng'),gente(),hilera(1028),undefined,'brinca');[...$('ng').children].forEach(x=>x.firstChild.style.animationDelay=-Math.random()+'s');setTimeout(()=>{if(id===cambio){suena('gana');confeti(420)}},700)},
+  /* El foro: aquí se cambia de mundo */
+  vas:{pinta(){Foro.pinta(S)}},
+  fin:{entra(){const id=cambio,w=RIFAS.map(r=>[r,Q.result(S,r)]).filter(x=>x[1].win),z=Q.tom(S,'b').q;$('np')._h=null;$('nh').textContent=z.length?'¡Feliz Navidad!':'Ganadores de las rifas';$('nh').className=z.length?'':'chico';set($('np'),w.map(([r,o])=>[muneco(o.t[o.win-1],{},false)+obj(r),nom(o.t[o.win-1]),S.cfg.gift[r]]).concat(z.length?z.slice(0,w.length?2:6).map(x=>[muneco(x.p,{},false)+ob('ticket','tkt'),nom(x.p),(h=>h&&!h.fun?'Se llevó '+pesos(h.w):'Vas o no vas')(Q.vas(S).hist.find(h=>h.p===x.p))]):[]).map((x,i)=>`<div class="papel" style="animation-delay:${.5+i*.35}s"><div class="du">${x[0]}</div><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join(''));$('np').classList.toggle('muchos',w.length+z.length>4);coloca($('ng'),gente(),hilera(1028),undefined,'brinca');[...$('ng').children].forEach(x=>x.firstChild.style.animationDelay=-Math.random()+'s');setTimeout(()=>{if(id===cambio){suena('gana');confeti(420)}},700)},
    pinta(){const z=Q.tom(S,'b').q.length,c=Q.ladder(S)[0];$('nc').textContent=!z?'Sigue la tómbola de regalos. ¿Ya viste cuál es tu número?':c?.t?`Primer lugar de la ladder: ${nom(c.p)}`:'¡Gracias por venir!'}},
  };
  const mejor=(d,X=S)=>{let b=null;for(const p in X.plays||{}){const s=Q.best(X,p,d);if(X.names?.[p]&&s&&(!b||s>b.s))b={p,s}}return b};
@@ -206,15 +208,17 @@ const Tele=(()=>{
  /* La misma cuenta que enseña el panel */
  const musica=()=>{if(son?.lista&&S.cfg)son.lista(Q.son(S,now()))};
  /* ---- Motor ---- */
- let ua=0;function cuadro(t){const d=Math.min(.05,(t-ua)/1000);ua=t;nieve(t);pintaConf(d);gira();gtom(d);requestAnimationFrame(cuadro)}
- const late=()=>{if(!S.cfg)return;escena();if(!$('telon').className||esc0==='rifa')E[esc0]?.pinta();musica()};
+ let ua=0;function cuadro(t){const d=Math.min(.05,(t-ua)/1000);ua=t;if(!Foro.solo()){nieve(t);pintaConf(d);gira();gtom(d)}Foro.cuadro(t);requestAnimationFrame(cuadro)}
+ /* El foro se arma al llegar a la recta final, o a los pocos segundos si no está pasando nada */
+ let armado=0;const arma=()=>{if(armado||!S.cfg)return;const q=esc0;if(q==='cierre'||q==='fin'||q==='plaza'&&performance.now()>12000||q==='tombola'&&now()-(Q.tom(S,S.cfg.ver).u?.t||0)>9000){armado=1;setTimeout(()=>Foro.prepara(),1500)}};
+ const late=()=>{if(!S.cfg)return;escena();arma();if(!$('telon').className||esc0==='rifa')E[esc0]?.pinta();musica()};
  return{
-  inicia(o){now=o.now;cielo();requestAnimationFrame(cuadro);setInterval(late,200);document.fonts?.ready.then(()=>{if(R)R.base=null})},
-  sonido(s){son=s;son?.baja(BAJA[esc0]||1);musica()},
+  inicia(o){now=o.now;Foro.inicia({now:o.now,suena});cielo();requestAnimationFrame(cuadro);setInterval(late,200);document.fonts?.ready.then(()=>{if(R)R.base=null})},
+  sonido(s){son=s;son?.baja(BAJA[esc0]??1);musica()},
   recibe(n){const a=S;S=n;if(a.cfg&&esc0==='feria')novedades(a);late()},
   limpia(){cambio++;esc0='';cola.length=0;clearTimeout(lt);lt=0;$('letrero').className='';$('telon').className='';$('fe').replaceChildren();conf=[];suelta()},
   escena:()=>esc0,rifa:()=>R,
   /* No es momento de recargar: rifa o tómbola a medias, o puertas abriéndose */
-  ocupada(){const v=S.cfg?.ver,u=v&&v!=='v'&&Q.tom(S,v).u;return!S.cfg||esc0==='rifa'&&!R?.fin||!!u&&now()-u.t<9000||!!$('telon').className||!$('abre').hidden},pista:()=>son?.pista?.(),
+  ocupada(){const v=S.cfg?.ver,u=v&&v!=='v'&&Q.tom(S,v).u;return!S.cfg||esc0==='rifa'&&!R?.fin||!!u&&now()-u.t<9000||!!$('telon').className||!$('abre').hidden||esc0==='vas'&&Foro.ocupada()},pista:()=>son?.pista?.(),
  };
 })();

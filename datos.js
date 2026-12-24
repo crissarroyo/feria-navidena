@@ -7,6 +7,11 @@ const CFG0=()=>({phase:'lobby',min:60,join:true,items:{sobre:{p:30,l:2,s:SOBRES}
 const escenario=(it,n,t=n)=>({...it,sobre:{...it.sobre,l:it.sobre.s>=n*2?2:1},b1:{...it.b1,s:t*3},b2:{...it.b2,s:t*3},b3:{...it.b3,s:t*3}});
 /* Canciones para la tele: archivo, título, título en inglés y segundos. Melodías tradicionales, tocadas para la feria. */
 const CANCIONES=[['cascabeles','Cascabeles','Jingle Bells',88.9],['posada','Para pedir posada','',70.0],['entren','Entren, santos peregrinos','',69.9],['campana','Campana sobre campana','',95.2],['deseamos','Te deseamos feliz Navidad','We Wish You a Merry Christmas',53.2],['peces','Los peces en el río','',97.5],['noche','Noche de paz','',87.0],['alegria','Ya llegó la Navidad','Deck the Halls',71.9],['pinata','Dale, dale, dale','La piñata',66.2],['nino','Qué niño es este','Greensleeves',56.8],['nicolas','Viejito Nicolás','Jolly Old Saint Nicholas',75.2],['angeles','Ángeles cantando están','Gloria in excelsis',81.9],['mundo','Al mundo paz','Joy to the World',64.8],['noel','La primera Navidad','The First Noel',58.7],['wenceslao','El buen rey Wenceslao','Good King Wenceslas',83.3],['arbol','Oh, árbol de Navidad','O Tannenbaum',64.8],['descanse','Dios os dé paz, señores','God Rest Ye Merry',66.9],['adeste','Adeste fideles','O Come, All Ye Faithful',91.6],['heraldos','Escuchad el son triunfal','Hark! The Herald Angels Sing',81.8]],ENTRE=1;
+/* ---- Vas o no vas ---- */
+const MALETAS=[5,10,20,50,100,200,300,500,750,1000,1500,2000],ABREN=[4,3,2,1],pesos=v=>'$'+Number(v||0).toLocaleString('en-US');
+/* Segundos desde que producción confirma: cuándo se ve lo de adentro y cuándo se puede seguir. La tele y los celulares usan los mismos. */
+const TMP={mio:2.6,ve:3.5,abre:6.3,ofrece:1.4,cruza:2.2,ffin:6.7};
+const VOY=101,NOVOY=102,QUEDA=103,CAMBIA=104,azar=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
 const up10=v=>Math.ceil(v/10)*10,TS={'.sv':'timestamp'};
 const Q={
  name:(S,p)=>(S.names||{})[p]||'?',
@@ -28,6 +33,13 @@ const Q={
  tom(S,v){const T=S.tom||{},q=Object.entries(T[v]||{}).filter(x=>x[1]?.p).sort((a,b)=>a[0]-b[0]).map(([k,x])=>({k:+k,...x})),ya=new Set(q.map(x=>x.p)),todos=Object.keys(S.num||{}).filter(p=>S.names?.[p]).sort((a,b)=>S.num[a]-S.num[b]);return{q,u:q.at(-1),todos,faltan:todos.filter(p=>!ya.has(p)&&!T.x?.[p])}},
  /* Qué canción va y en qué segundo: la tele y el panel sacan la misma cuenta */
  son(S,now){const s=S.cfg?.son||{},n=CANCIONES.length,L=CANCIONES.map(c=>c[3]+ENTRE),T=L.reduce((a,b)=>a+b,0),on=s.on!==false;let i=Math.max(0,CANCIONES.findIndex(c=>c[0]===s.k)),t=((on?now:s.p||now)-(s.t||0))/1000;t=(t%T+T)%T;while(t>=L[i]){t-=L[i];i=(i+1)%n}return{i,t,on,v:s.v??70}},
+ /* Cómo va el juego. La elección del jugador llega en su propio renglón (players/p/t) como paso × 1000 + lo que eligió; la de producción, en vas/s */
+ vas(S){
+  const v=S.vas||{},a=Object.entries(v.a||{}).filter(x=>x[1]).map(([k,x])=>({k:+k.slice(1),...x})).sort((x,y)=>x.k-y.k),r=v.r||1,antes=ABREN.slice(0,r-1).reduce((s,n)=>s+n,0),ya=new Set(a.map(x=>x.n)),fue=new Set(a.map(x=>x.v)),quedan=MALETAS.filter(m=>!fue.has(m)),libres=Array.from({length:12},(_,i)=>i+1).filter(n=>n!==v.m&&!ya.has(n));
+  const cod=t=>{const c=Math.round((t||0)-(v.x||0)*1000);return(v.e==='mio'||v.e==='abre'&&libres.length>1)&&libres.includes(c)||v.e==='oferta'&&(c===VOY||c===NOVOY)||v.e==='cambio'&&(c===QUEDA||c===CAMBIA)?c:0},s1=cod(v.s),s2=v.p?cod(S.players?.[v.p]?.t):0;
+  return{...v,e:v.p?v.e||'':'',a,u:a.at(-1),r,faltan:ABREN[r-1]-(a.length-antes),quedan,libres,sel:s1||s2,mia:!s1&&!!s2,of:v.o?.['r'+r]?.m,hist:Object.entries(v.h||{}).map(([g,x])=>({g,...x})).sort((x,y)=>(x.t||0)-(y.t||0))}},
+ /* Oferta del banco: el promedio de lo que queda, cada ronda más cerca de lo justo, con un regateo que sale del propio juego */
+ oferta(v){const q=v.quedan,x=q.reduce((a,b)=>a+b,0)/q.length*[.4,.58,.78,.94][v.r-1]*(.94+.12*parseInt(sha256(v.g+'|'+v.r).slice(0,6),16)/0xffffff),p=x<10?1:x<150?5:x<1000?10:50;return Math.max(q[0],Math.min(q.at(-1),Math.round(x/p)*p))},
  result(S,r){ /* suma de los números revelados que coinciden con su sello */
   const R=S.raffle?.[r]||{},l=[];for(const p of Object.keys(R.commit||{}).sort()){const v=R.reveal?.[p];if(v&&sha256(p+'|'+v.n+'|'+v.s)===R.commit[p].h)l.push({p,n:v.n})}
   /* N se congela al girar: reabrir la tienda después no cambia al ganador */
@@ -38,6 +50,24 @@ const W={
  play(S,p,d,s,c){const n=Q.plays(S,p,d)+1,w=S.wallet?.[p]||{};return{['plays/'+p+'/'+d+'/'+n]:{s,c,t:TS},['wallet/'+p+'/e']:(w.e||0)+c,['wallet/'+p+'/le']:d+'/'+n}},
  buy(S,p,i){const k=Q.mine(S,p,i).length+1,w=S.wallet?.[p]||{},it=S.cfg.items[i],num=Q.sold(S,i)+1;
   return{['buys/'+p+'/'+i+'/'+k]:{num,p:it.p,t:TS},['wallet/'+p+'/sp']:(w.sp||0)+it.p,['wallet/'+p+'/ls']:i+'/'+k,['sold/'+i]:{c:num,by:p+'/'+i+'/'+k}}},
+ /* Pasos de «Vas o no vas»: todos los da producción */
+ vas(S,k,d={}){
+  const v=Q.vas(S),b={'vas/x':(v.x||0)+1,'vas/t':TS,'vas/s':null},n=v.sel,sale=(w,e,f={})=>({...b,'vas/e':e,'vas/w':w,['vas/h/'+v.g]:{p:v.p,w,t:TS,...(v.fun?{fun:true}:{})},...f}),cual=()=>v.quedan[azar(v.quedan.length)];
+  if(k==='juega')return{...b,'vas/g':Math.random().toString(36).slice(2,10),'vas/p':d.p,'vas/fun':d.fun||null,'vas/e':'pres','vas/r':1,'vas/m':null,'vas/a':null,'vas/o':null,'vas/w':null,'vas/f':null,'vas/c':null,'vas/tr':null};
+  if(k==='quita')return{'vas/x':b['vas/x'],'vas/s':null};
+  if(k==='elige')return{'vas/s':(v.x||0)*1000+d.c};
+  if(k==='otro')return{...b,'vas/e':null,'vas/p':null};
+  if(k==='empieza')return v.e==='pres'&&{...b,'vas/e':'mio'};
+  if(k==='llama')return v.e==='abre'&&v.faltan<1&&{...b,'vas/e':'banco'};
+  if(k==='contesta')return v.e==='banco'&&{...b,'vas/e':'habla'};
+  if(k==='ofrece')return v.e==='habla'&&{...b,'vas/e':'oferta',['vas/o/r'+v.r]:{m:Q.oferta(v),t:TS}};
+  if(k==='ver')return v.e==='trato'&&{...b,'vas/e':'final','vas/tr':true,'vas/f':cual()};
+  if(k!=='ok'||!n)return null;
+  if(v.e==='mio')return{...b,'vas/e':'abre','vas/m':n};
+  if(v.e==='abre'&&v.faltan>0)return{...b,['vas/a/a'+(v.a.length+1)]:{n,v:cual(),t:TS}};
+  if(v.e==='oferta')return n===VOY?sale(v.of,'trato'):{...b,...(v.r<ABREN.length?{'vas/e':'abre','vas/r':v.r+1}:{'vas/e':'cambio'})};
+  if(v.e==='cambio'){const f=cual();return sale(f,'final',{'vas/f':f,...(n===CAMBIA?{'vas/m':v.libres[0],'vas/c':v.m}:{})})}
+  return null},
  why(S,p,i,now){const it=S.cfg.items[i],m=Q.money(S,p,now),n=Q.mine(S,p,i).length;
   return S.cfg.phase!=='play'?'Cerrado':Q.sold(S,i)>=it.s?'Agotado':n>=it.l?'Ya llevas '+n:m.have<it.p?'Faltan '+(it.p-m.have):''},
 };
