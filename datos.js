@@ -11,6 +11,8 @@ const CANCIONES=[['cascabeles','Cascabeles','Jingle Bells',88.9],['posada','Para
 const MALETAS=[5,10,20,50,100,200,300,500,750,1000,1500,2000],ABREN=[4,3,2,1],pesos=v=>'$'+Number(v||0).toLocaleString('en-US');
 /* Segundos desde que producción confirma: cuándo se ve lo de adentro y cuándo se puede seguir. La tele y los celulares usan los mismos. */
 const TMP={mio:2.6,ve:3.5,abre:6.3,ofrece:1.4,cuelga:2.35,cruza:2.2,ffin:6.7};
+/* Claves de lo que puede ordenar quien dirige sin ser el organizador */
+const ORD={quita:201,empieza:202,ok:203,llama:204,contesta:205,cuelga:206,ofrece:207,ver:208,otro:209,otros:210,saca:211,regresa:212,tombola:213,juego:214};
 const VOY=101,NOVOY=102,QUEDA=103,CAMBIA=104,azar=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
 const up10=v=>Math.ceil(v/10)*10,TS={'.sv':'timestamp'};
 const Q={
@@ -39,6 +41,10 @@ const Q={
   const v=S.vas||{},hist=Object.entries(v.h||{}).map(([g,x])=>({g,...x})).sort((x,y)=>(x.t||0)-(y.t||0)),a=Object.entries(v.a||{}).filter(x=>x[1]).map(([k,x])=>({k:+k.slice(1),...x})).sort((x,y)=>x.k-y.k),r=v.r||1,antes=ABREN.slice(0,r-1).reduce((s,n)=>s+n,0),ya=new Set(a.map(x=>x.n)),fue=new Set(a.map(x=>x.v)),quedan=MALETAS.filter(m=>!fue.has(m)),libres=Array.from({length:12},(_,i)=>i+1).filter(n=>n!==v.m&&!ya.has(n));
   const cod=t=>{const c=Math.round((t||0)-(v.x||0)*1000);return(v.e==='mio'||v.e==='abre'&&libres.length>1)&&libres.includes(c)||v.e==='oferta'&&(c===VOY||c===NOVOY)||v.e==='cambio'&&(c===QUEDA||c===CAMBIA)?c:0},s1=cod(v.s),s2=v.p?cod(S.players?.[v.p]?.t):0;
   return{...v,e:v.p?v.e||'':'',a,u:a.at(-1),r,faltan:ABREN[r-1]-(a.length-antes),quedan,libres,sel:s1||s2,mia:!s1&&!!s2,of:v.o?.['r'+r]?.m,hist,yaj:Object.fromEntries(hist.filter(h=>h.t>(v.dt||0)&&!h.fun).map(h=>[h.p,h])),nuevos:Q.tom(S,'b').q.filter(x=>x.t>(v.j||0))}},
+ /* Quién dirige: la persona a quien el organizador le pasó el control, mientras siga adentro con su celular */
+ dir(S){const p=S.cfg?.pres,j=S.players?.[p];return p&&S.names?.[p]&&j?.uid&&j.uid!=='bot'?p:''},
+ /* Orden pendiente de quien dirige. Llega como la elección del jugador: en su renglón (players/p/t), como paso × 1000 + clave */
+ orden(S){const D=Q.dir(S),x=S.vas?.x||0,c=D?Math.round((S.players[D].t||0)-x*1000):0,q=n=>'p'+String(n).padStart(2,'0');if(!(c>200&&c<500))return null;if(c>300)return{x,c,D,a:'juega',p:q(c%100),fun:c>400};if(c>240)return c<245?{x,c,D,a:'elige',n:c-140}:null;if(c>220)return c<233?{x,c,D,a:'elige',n:c-220}:null;const a=Object.keys(ORD).find(k=>ORD[k]===c);return a?{x,c,D,a}:null},
  /* Oferta del banco: el promedio de lo que queda, cada ronda más cerca de lo justo, con un regateo que sale del propio juego */
  oferta(v){const q=v.quedan,x=q.reduce((a,b)=>a+b,0)/q.length*[.4,.58,.78,.94][v.r-1]*(.94+.12*parseInt(sha256(v.g+'|'+v.r).slice(0,6),16)/0xffffff),p=x<10?1:x<150?5:x<1000?10:50;return Math.max(q[0],Math.min(q.at(-1),Math.round(x/p)*p))},
  result(S,r){ /* suma de los números revelados que coinciden con su sello */
@@ -74,9 +80,30 @@ const W={
   if(v.e==='oferta')return n===VOY?sale(v.of,'trato'):{...b,...(v.r<ABREN.length?{'vas/e':'abre','vas/r':v.r+1}:{'vas/e':'cambio'})};
   if(v.e==='cambio'){const f=cual();return sale(f,'final',{'vas/f':f,...(n===CAMBIA?{'vas/m':v.libres[0],'vas/c':v.m}:{})})}
   return null},
+ /* Saca un número de la tómbola, todos con la misma oportunidad */
+ saca(S,v){const o=Q.tom(S,v),p=o.faltan[azar(o.faltan.length)];return{['tom/'+v+'/'+(o.k+1)]:{p,n:S.num[p],t:TS}}},
+ /* Lo que puede hacer quien dirige. Solo con permiso (cfg/presx) saca más jugadores; sin él, las rondas extra son por diversión.
+    El paso siempre avanza, así que una orden nunca se cumple dos veces. */
+ orden(S,o,now){
+  const v=Q.vas(S),x=(v.x||0)+1,ex=!!S.cfg.presx,T=Q.tom(S,'b'),en=S.cfg.ver,quieta=!T.u||now-T.u.t>5000,suelto=['','final','trato'].includes(v.e);
+  if(S.cfg.phase!=='final'||o.x!==x-1)return null;
+  if(o.a==='otros')return ex&&(en==='v'||en==='b'&&quieta)?W.vas(S,'otros'):null;
+  if(en==='b')return!ex||!quieta?null:o.a==='saca'?T.faltan.length?{...W.saca(S,'b'),'vas/x':x}:null:o.a==='regresa'?T.u?{['tom/b/'+T.u.k]:null,'vas/x':x}:null:o.a==='juego'?{'cfg/ver':'v','cfg/raf':null,...W.vas(S,'entra'),'vas/x':x}:null;
+  if(en!=='v')return null;
+  if(o.a==='tombola')return ex?{'cfg/ver':'b','cfg/raf':null,'vas/x':x}:null;
+  if(o.a==='juega')return suelto&&S.names?.[o.p]&&(S.players?.[o.p]?.uid||T.q.some(w=>w.p===o.p))?W.vas(S,'juega',{p:o.p,fun:o.fun||!T.q.some(w=>w.p===o.p&&!v.yaj[w.p])}):null;
+  if(o.a==='elige')return(['mio','abre'].includes(v.e)?v.libres.includes(o.n):v.e==='oferta'?o.n===VOY||o.n===NOVOY:v.e==='cambio'&&(o.n===QUEDA||o.n===CAMBIA))?{'vas/x':x,'vas/s':x*1000+o.n}:null;
+  return['quita','empieza','ok','llama','contesta','cuelga','ofrece','ver','otro'].includes(o.a)?W.vas(S,o.a):null},
  why(S,p,i,now){const it=S.cfg.items[i],m=Q.money(S,p,now),n=Q.mine(S,p,i).length;
   return S.cfg.phase!=='play'?'Cerrado':Q.sold(S,i)>=it.s?'Agotado':n>=it.l?'Ya llevas '+n:m.have<it.p?'Faltan '+(it.p-m.have):''},
 };
+/* Relevo: cumple las órdenes de quien dirige. Corre donde está abierta la cuenta del organizador: la PC de la tele (de inmediato)
+   y su celular (un poquito después, por si la PC no contesta) */
+function relevo(db,lee,espera=0){
+ let hecho='',yo='',t=0;const clave=o=>o?o.D+'/'+o.x+'/'+o.c:'';
+ const cumple=async k=>{if(espera)try{await db.fresco()}catch(e){yo='';return}const S=lee(),o=S?.cfg?Q.orden(S):null;yo='';if(!o||clave(o)!==k||k===hecho)return;const u=W.orden(S,o,db.now());if(!u)return;hecho=k;try{await db.update(u)}catch(e){console.warn('relevo',e?.message||e);hecho=''}};
+ return()=>{const S=lee();if(!S?.cfg||!db.admin())return;const k=clave(Q.orden(S));if(!k||k===hecho||k===yo)return;yo=k;clearTimeout(t);if(espera)t=setTimeout(cumple,espera,k);else cumple(k)};
+}
 /* SHA-256 corto (sirve igual en todos los celulares) */
 function sha256(s){
  const K=[],H=[];let n=2;const fr=x=>(x-Math.floor(x))*4294967296|0;for(;K.length<64;n++){let ok=1;for(let i=2;i*i<=n;i++)if(n%i===0){ok=0;break}if(ok){if(H.length<8)H.push(fr(Math.sqrt(n)));K.push(fr(Math.cbrt(n)))}}
@@ -95,7 +122,7 @@ function localDB(){
  let uid=LS.get('uid');if(!uid){uid='u'+Math.random().toString(36).slice(2,9);LS.set('uid',uid)}
  if(ch)ch.onmessage=e=>{st=e.data;cb(st)};
  const ts=v=>v&&typeof v==='object'?v['.sv']?Date.now():Object.fromEntries(Object.entries(v).map(([k,x])=>[k,ts(x)])):v;
- return{demo:true,uid:()=>uid,admin:()=>true,now:()=>Date.now(),on(f){cb=f;f(st)},online:()=>true,
+ return{demo:true,uid:()=>uid,admin:()=>true,now:()=>Date.now(),on(f){cb=f;f(st)},online:()=>true,async fresco(){},
   async update(u){st=JSON.parse(JSON.stringify(st));for(const k in u){const p=k.split('/');let o=st;for(let i=0;i<p.length-1;i++)o=o[p[i]]=o[p[i]]&&typeof o[p[i]]==='object'?o[p[i]]:{};if(u[k]===null)delete o[p.at(-1)];else o[p.at(-1)]=ts(u[k])}LS.set('demo',st);if(ch)ch.postMessage(st);cb(st)},
   async login(){}};
 }
@@ -108,6 +135,8 @@ async function fireDB(conf){
  const listen=()=>{if(un)un();un=D.onValue(root,s=>{st=s.val()||{};cb(st)},()=>setTimeout(listen,2000))};
  await au.authStateReady();if(!au.currentUser)await U.signInAnonymously(au);if(!au.currentUser.isAnonymous)await check();
  return{uid:()=>au.currentUser?.uid,admin:()=>adm,now:()=>Date.now()+off,online:()=>net,on(f){cb=f;listen()},update:u=>D.update(root,u),
+  /* Pregunta algo a la base: cuando contesta, ya llegó todo lo anterior */
+  fresco:()=>D.get(D.ref(db,'adm')),
   async login(){const g=new U.GoogleAuthProvider();
    try{au.currentUser?.isAnonymous?await U.linkWithPopup(au.currentUser,g):await U.signInWithPopup(au,g)}
    catch(e){const c=U.GoogleAuthProvider.credentialFromError(e);if(e.code==='auth/credential-already-in-use'&&c)await U.signInWithCredential(au,c);else throw e}

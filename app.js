@@ -6,7 +6,7 @@ const set=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
 /* Lista por pieza: solo se repinta la que cambió (los demás monitos no brincan de nuevo) */
 const setL=(el,L)=>{if(!el)return;el._h=null;const v=new Map([...el.children].map(x=>[x.dataset.k,x]));L.forEach(([k,h],i)=>{let x=v.get(k);v.delete(k);if(!x||x._h!==h){const t=document.createElement('template');t.innerHTML=h;const n=t.content.firstElementChild;n.dataset.k=k;n._h=h;if(x)x.replaceWith(n);x=n}if(el.children[i]!==x)el.insertBefore(x,el.children[i]||null)});v.forEach(x=>x.remove())};
 /* No repinta un bloque mientras alguien escribe en él */
-const setF=(el,h)=>{const a=document.activeElement;if(el&&!(a&&/INPUT|TEXTAREA/.test(a.tagName)&&el.contains(a)))set(el,h)};
+const setF=(el,h)=>{const a=document.activeElement;if(el&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&el.contains(a)))set(el,h)};
 const pad=n=>String(n).padStart(2,'0');
 let db,S={},cur=null,view='puertas',screen='',game=null,seen=null,confirmar='',busy=false,rif=null,sheet=null;
 const app=$('app'),now=()=>db.now(),mis=()=>Object.keys(S.players||{}).filter(p=>S.players[p].uid===db.uid()&&S.names?.[p]).sort();
@@ -33,7 +33,7 @@ function render(){
  if(game&&w!=='juego'){if(phase()==='final'||!cur||w==='panel'){game.stop();game=null}else return hud()}
  if(w!==screen){if(w==='rifa'&&sheet)hoja(null);screen=w;app.innerHTML='';app._h=null;scrollTo(0,0);confirmar='';if(rif&&w!=='rifa'){cancelAnimationFrame(rif.raf);rif=null;document.querySelector('.conf')?.remove()}}
  document.body.classList.toggle('foro',w==='vas');app.classList.toggle('juega',w==='juego');app.classList.toggle('solo',['cerrada','nombres','panel','guia'].includes(w));
- V[w]();hud();avisosAdm();revela();
+ V[w]();hud();avisosAdm();revela();relevoAviso();
 }
 function hud(){
  const h=$('hud'),n=$('nav'),show=cur&&['play','final'].includes(phase())&&!['panel','guia'].includes(screen);h.hidden=!show||screen==='vas';n.hidden=!(show&&screen!=='juego'&&(phase()==='play'||isAdm())||!cur&&isAdm()&&phase()==='final'&&!['panel','guia'].includes(screen));
@@ -147,34 +147,50 @@ function tirada(){
  set($('tb-q'),!u?`<p class="letra">${b?o.todas.length?'Salen otros 2 números. Los que ya salieron no vuelven a entrar.':'Salen 2 números. Esas 2 personas juegan «Vas o no vas».':'Cuando salga tu número, vas a escoger tu regalo.'}</p>`:!ve?`<p class="letra">${ya?'¡Salió!':'Girando…'}</p>`:`<div class="papel sale ${mio?'mio':''}">${mono(u.p)}<div><h2>${mio?(my.length>1?'¡'+q+', salió tu número!':'¡Salió tu número!'):q}</h2><p>${b?mio?'Vas a jugar «Vas o no vas».':'Juega «Vas o no vas».':mio?'Ve a escoger tu regalo.':'Va a escoger su regalo.'}</p></div></div>`);
  if(ve&&mio&&dt<11&&festejo!==u.t){festejo=u.t;buzz([200,90,200]);confeti()}
  const L=ve?o.q:o.q.slice(0,-1);set($('tb-l'),`<h3>${L.length?b?'Ya salieron':`Ya salieron ${L.length} de ${o.todos.length}`:'Aquí van a salir en orden'}</h3><div class="chips nus">${L.map(x=>`<span class="${mis().includes(x.p)?'mio':''}"><b>${x.n}</b>${esc(Q.name(S,x.p))}</span>`).join('')}</div>`);
- const listo=!u||dt>5.4,B=(k,t,c='')=>`<button class="${c}" data-adm="${k}" ${listo&&!sacando?'':'disabled'}>${confirmar===k?'¿Seguro? Toca otra vez':t}</button>`,fin=b?n>=2||n&&!o.faltan.length:!o.faltan.length,V=b?Q.vas(S):null,activo=b&&!V.nuevos.length&&!['','final','trato'].includes(V.e),pen=b?V.nuevos.length?V.nuevos:o.q.filter(x=>!V.yaj[x.p]):[];
- set($('tb-a'),!isAdm()?'':(fin?(b?activo?B('ver-v','Regresar al juego de '+esc(Q.name(S,V.p)),'xl')+B('v-otros','Sacar otros 2 jugadores','sec'):pen.length?`<p class="letra">${pen.length>1?`Ya están los ${pen.length} jugadores`:'Ya está el jugador'}</p>${B('ver-v','Jugar con '+lista(pen.slice(-4).map(x=>esc(Q.name(S,x.p)))),'xl')}${V.nuevos.length?o.faltan.length?B('saca-b','Sacar uno más','sec'):'':B('v-otros','Sacar otros 2 jugadores','sec')}`:`<p class="letra">Ya jugaron todos los de esta tanda</p>${B('v-otros','Sacar otros 2 jugadores','xl')}${B('ver-v','Volver al foro','sec')}`:`<p class="letra">¡Ya pasaron todos!</p>${B('ver-b','Seguir con «Vas o no vas»')}`):o.faltan.length||!b?B('saca-'+v,listo?n?'Sacar otro número':'Sacar número':'Girando…','xl'):B('otra-b','Que vuelvan a entrar todos'))+(u?B('regresa-'+v,'No está: regresar su número','sec'):''));
+ const env=enviando(),D=dirige(),yoD=b&&!isAdm()&&mando(),puede=isAdm()||yoD&&!!S.cfg.presx,listo=(!u||dt>5.4)&&!env,B=(k,t,c='')=>`<button class="${c}" data-adm="${k}" ${listo&&!sacando?'':'disabled'}>${confirmar===k?'¿Seguro? Toca otra vez':t}</button>`,fin=b?n>=2||n&&!o.faltan.length:!o.faltan.length,V=b?Q.vas(S):null,activo=b&&!V.nuevos.length&&!['','final','trato'].includes(V.e),pen=b?V.nuevos.length?V.nuevos:o.q.filter(x=>!V.yaj[x.p]):[];
+ set($('tb-a'),!puede?yoD?'<p class="letra">Tú diriges el «Vas o no vas». Los controles te salen aquí cuando empiece.</p>':'':(fin?(b?activo?B('ver-v','Regresar al juego de '+esc(Q.name(S,V.p)),'xl')+B('v-otros','Sacar otros 2 jugadores','sec'):pen.length?`<p class="letra">${pen.length>1?`Ya están los ${pen.length} jugadores`:'Ya está el jugador'}</p>${B('ver-v','Jugar con '+lista(pen.slice(-4).map(x=>esc(Q.name(S,x.p)))),'xl')}${V.nuevos.length?o.faltan.length?B('saca-b','Sacar uno más','sec'):'':B('v-otros','Sacar otros 2 jugadores','sec')}`:`<p class="letra">Ya jugaron todos los de esta tanda</p>${B('v-otros','Sacar otros 2 jugadores','xl')}${B('ver-v','Volver al foro','sec')}`:`<p class="letra">¡Ya pasaron todos!</p>${B('ver-b','Seguir con «Vas o no vas»')}`):o.faltan.length||!b?B('saca-'+v,listo?n?'Sacar otro número':'Sacar número':'Girando…','xl'):isAdm()?B('otra-b','Que vuelvan a entrar todos'):B('v-otros','Que vuelvan a entrar todos'))+(u?B('regresa-'+v,'No está: regresar su número','sec'):''));
 }
 /* ---- Vas o no vas: el jugador escoge en su celular, producción confirma cada paso y la tele lo enseña ---- */
 let vb=false,otraP='',vfue='';
 /* Pide confirmar si se va a dejar una partida a medias o a alguien sin jugar */
 const medio=k=>{if(k!=='v-otro'&&k!=='v-otros')return false;const v=Q.vas(S),m=!['','final','trato'].includes(v.e);return m||k==='v-otros'&&Q.tom(S,'b').q.some(w=>!v.yaj[w.p])};
+/* Quién dirige: el organizador o la persona a quien le pasó el control */
+const dirige=()=>Q.dir(S),mando=()=>{const D=dirige();return D?mis().includes(D):isAdm()};
+/* Quien dirige sin ser el organizador manda su orden; la cumple la PC de la tele o el celular del organizador */
+let envio=null;const enviando=()=>{if(envio&&(S.vas?.x||0)!==envio.x)envio=null;if(envio&&Date.now()-envio.t>6000){envio=null;aviso('No hubo respuesta. Pídele al organizador que abra la feria en su celular.',1)}return!!envio};
+async function ordena(k){
+ const D=dirige(),x=S.vas?.x||0,[,a,z,f]=k.split('-');if(!D||!mis().includes(D)||enviando())return;
+ const c=k.startsWith('v-')?a==='juega'?(f==='f'?400:300)+(+z.slice(1)):a==='elige'?(+z>100?140:220)+(+z):ORD[a]:{'saca-b':ORD.saca,'regresa-b':ORD.regresa,'ver-b':ORD.tombola,'ver-v':ORD.juego}[k];
+ if(!c||z!==undefined&&!['juega','elige'].includes(a)&&k.startsWith('v-')&&+z!==x)return;
+ envio={x,t:Date.now()};otraP='';buzz(30);render();if(!await doit({['players/'+D+'/t']:x*1000+c}))envio=null;
+}
+/* Escoger quién dirige: salen los que ya entraron con su celular */
+const quienDirige=()=>{
+ const D=dirige(),T=Object.keys(S.names||{}).sort((p,q)=>Q.name(S,p).localeCompare(Q.name(S,q),'es')),hay=p=>S.players?.[p]?.uid&&S.players[p].uid!=='bot',P=T.filter(hay),no=T.filter(p=>!hay(p));
+ return`<label class="dir">¿Quién dirige el «Vas o no vas»?<select data-pres="1"><option value=""${D?'':' selected'}>Yo, el organizador</option>${P.map(p=>`<option value="${p}"${D===p?' selected':''}>${esc(Q.name(S,p))}${mis().includes(p)?' (en este celular)':''}</option>`).join('')}${no.length?`<optgroup label="Todavía no entran con su celular">${no.map(p=>`<option disabled>${esc(Q.name(S,p))}</option>`).join('')}</optgroup>`:''}</select></label>${D?`<div class="paso"><button data-adm="pres-">Retomar el control</button><button class="sec" data-adm="presx">${S.cfg.presx?'Que ya no saque más jugadores':'Dejar que saque más jugadores con premio'}</button></div>`:''}`};
+let dAnt=null;function relevoAviso(){const D=dirige();if(dAnt===null){dAnt=D;return}if(D===dAnt)return;const era=mis().includes(dAnt),soy=mis().includes(D);dAnt=D;if(isAdm())return;if(soy){aviso('¡Ahora tú diriges el «Vas o no vas»!');buzz([120,60,120,60,200])}else if(era)aviso('El control regresó al organizador')}
 function foro(){
- const v=Q.vas(S),A=isAdm(),e=v.e,x=v.x||0,N=v.p?esc(Q.name(S,v.p)):'',yo=!!v.p&&mis().includes(v.p),d=v.t?(now()-v.t)/1000:99,q=v.u?(now()-v.u.t)/1000:99,fin=e==='final'?d-(v.c?TMP.cruza:0)-TMP.ffin:0;
+ const v=Q.vas(S),J=isAdm(),D=dirige(),A=mando(),ex=J||!!S.cfg.presx,e=v.e,x=v.x||0,N=v.p?esc(Q.name(S,v.p)):'',yo=!!v.p&&mis().includes(v.p),d=v.t?(now()-v.t)/1000:99,q=v.u?(now()-v.u.t)/1000:99,fin=e==='final'?d-(v.c?TMP.cruza:0)-TMP.ffin:0,env=enviando();
  /* Lo que falta para que la tele termine de enseñar lo último */
  const es=Math.max(0,e==='abre'?v.u&&q<TMP.abre?TMP.abre-q:!v.a.length?TMP.mio-d:0:e==='oferta'?TMP.ofrece+1-d:e==='final'?1.5-fin:e==='habla'?1.2-d:e==='cuelga'?TMP.cuelga+.5-d:e==='trato'?2.5-d:0),ve=w=>w!==v.u||q>TMP.ve,op=v.a.filter(ve),fuera=new Set(op.map(w=>w.v)),mueve=(e==='mio'||e==='abre'&&v.faltan>0)&&es<=0;
- if(!$('fo')){app._h=null;app.innerHTML=`<div id="fo"><div class="fcab"><span id="fo-c"></span><h2>¿Vas o no vas?</h2>${ay('vas','Vas o no vas')}</div><p id="fo-i"></p><div id="fo-v" class="vals"></div><div id="fo-m" class="mals"></div><div id="fo-x"></div><div id="fo-a" class="acc"></div><div id="fo-o"></div></div>`}
- cl($('fo-c'),v.sel&&yo?'cand':'vivo');set($('fo-c'),A?'Producción':yo?'Tu turno':'En vivo');
- const B=(k,tx,c='',no)=>{const id='v-'+k;return`<button class="${c}" data-adm="${id}" ${no||vb||es>0&&!/^(quita|otro)/.test(k)?'disabled':''}>${confirmar===id?'¿Seguro? Toca otra vez':tx}</button>`},P=(k,tx,c='',no)=>B(k+'-'+x,tx,c,no),aire=es>0?`<p class="dice">En la tele…</p>`:'';
+ if(!$('fo')){app._h=null;app.innerHTML=`<div id="fo"><div class="fcab"><span id="fo-c"></span><h2>¿Vas o no vas?</h2><div id="fo-q"></div></div><p id="fo-i"></p><div id="fo-v" class="vals"></div><div id="fo-m" class="mals"></div><div id="fo-x"></div><div id="fo-a" class="acc"></div><div id="fo-o"></div><div id="fo-d"></div></div>`}
+ set($('fo-q'),A?ay('dirige','cómo dirigir'):ay('vas','Vas o no vas'));if(A&&!J&&!LS.get('guiaDir')){LS.set('guiaDir',1);hoja('ay:dirige')}
+ cl($('fo-c'),v.sel&&yo?'cand':'vivo');set($('fo-c'),A?J?'Producción':'Diriges tú':yo?'Tu turno':'En vivo');
+ const B=(k,tx,c='',no)=>{const id='v-'+k;return`<button class="${c}" data-adm="${id}" ${no||vb||env||es>0&&!/^(quita|otro)/.test(k)?'disabled':''}>${confirmar===id?'¿Seguro? Toca otra vez':tx}</button>`},P=(k,tx,c='',no)=>B(k+'-'+x,tx,c,no),aire=es>0?`<p class="dice">En la tele…</p>`:'';
  set($('fo-i'),!e?'':`${e==='pres'?'Juega':'Juega'} <b>${N}</b>${v.fun?' por diversión':''}${['abre','banco','habla','cuelga','oferta'].includes(e)?` · Ronda ${v.r} de 4`:''}`);
  set($('fo-v'),e&&e!=='pres'?MALETAS.map((m,i)=>`<i class="${i>5?'g':''} ${fuera.has(m)?'no':''}">${pesos(m)}</i>`).join(''):'');
- const reja=(A||yo)&&['mio','abre','cambio','oferta','banco','habla','cuelga'].includes(e)&&!(yo&&!A&&e==='oferta');
- set($('fo-m'),reja?Array.from({length:12},(_,i)=>i+1).map(n=>{const o=op.find(w=>w.n===n),lib=v.libres.includes(n),va=v.u?.n===n&&!o,su=v.m===n,pu=mueve&&lib&&(A||!v.sel);return o?`<span class="ab">${pesos(o.v)}</span>`:`<button data-mal="${n}" class="${su?'mio':''} ${v.sel===n&&e!=='oferta'?'sel':''} ${va?'va':''}" ${pu?'':'disabled'} aria-label="Maletín ${n}${su?', el suyo':''}"><b>${n}</b></button>`}).join(''):'');
+ const reja=(A||yo||J)&&['mio','abre','cambio','oferta','banco','habla','cuelga'].includes(e)&&!(yo&&!A&&e==='oferta');
+ set($('fo-m'),reja?Array.from({length:12},(_,i)=>i+1).map(n=>{const o=op.find(w=>w.n===n),lib=v.libres.includes(n),va=v.u?.n===n&&!o,su=v.m===n,pu=mueve&&lib&&!env&&(A||yo&&!v.sel);return o?`<span class="ab">${pesos(o.v)}</span>`:`<button data-mal="${n}" class="${su?'mio':''} ${v.sel===n&&e!=='oferta'?'sel':''} ${va?'va':''}" ${pu?'':'disabled'} aria-label="Maletín ${n}${su?', el suyo':''}"><b>${n}</b></button>`}).join(''):'');
  $('fo-m').classList.toggle('quieta',!mueve);
  const L=Q.tom(S,'b').q.slice(-4),H=v.yaj,pen=L.filter(w=>!H[w.p]&&w.p!==(e&&e!=='final'&&e!=='trato'?v.p:''));
  let c='',a='',o='';const cand=`<p class="cerrado">Elección cerrada con candado</p>`,ofe=v.of?`<p class="ofe"><small>El banco ofrece</small><b>${pesos(v.of)}</b></p>`:'',ot=v.libres[0];
  if(A){
-  const quien=v.mia?'Eligió':'Marcaste',sigue=k=>pen.length?B('juega-'+pen[0].p,'Sigue '+esc(Q.name(S,pen[0].p)),k)+B('otro','Escoger a alguien más','sec',es>0):B('otros','Sacar otros 2 jugadores',k,es>0)+B('otro','Escoger a alguien a mano','sec',es>0);
+  const quien=v.mia?'Eligió':'Marcaste',sigue=k=>pen.length?B('juega-'+pen[0].p,'Sigue '+esc(Q.name(S,pen[0].p)),k)+B('otro','Escoger a alguien más','sec',es>0):ex?B('otros','Sacar otros 2 jugadores',k,es>0)+B('otro','Escoger a alguien a mano','sec',es>0):B('otro','Seguir',k,es>0);
   if(!e){
    const G=Object.keys(S.players||{}).filter(p=>S.names[p]&&S.players[p].uid&&!L.some(w=>w.p===p)).sort((p,q)=>Q.name(S,p).localeCompare(Q.name(S,q),'es'));
    c=`<p class="dice">${pen.length?pen.length<L.length?'¿Quién sigue?':'¿Quién juega primero?':L.length?'Ya jugaron todos los de esta tanda':'Faltan los 2 jugadores'}</p>`;
-   a=L.map(w=>H[w.p]?`<p class="ya"><b>${esc(Q.name(S,w.p))}</b> ya jugó: ${H[w.p].fun?'por diversión':'se llevó '+pesos(H[w.p].w)}</p>`:B('juega-'+w.p,`${w.n}. ${esc(Q.name(S,w.p))}`,'xl')).join('')+B('otros',L.length?'Sacar otros 2 jugadores':'Sacar a los 2 jugadores',pen.length?'sec':'xl');
-   o=`<details ${otraP?'open':''}><summary>Jugar otra ronda</summary><p>Escoge a quien quieras. Puede ser por diversión o con premio.</p><div class="quienes">${L.map(w=>w.p).concat(G).map(p=>`<button class="${otraP===p?'on':''}" data-otra="${p}">${esc(Q.name(S,p))}</button>`).join('')}</div>${otraP?`<div class="dos2">${B('juega-'+otraP+'-f','Por diversión')}${B('juega-'+otraP,'Con premio','sec')}</div>`:''}</details>${v.hist.length?`<p class="cuenta">${v.hist.map(h=>`${esc(Q.name(S,h.p))}: ${h.fun?'por diversión':pesos(h.w)}`).join('<br>')}<br><b>Total en premios: ${pesos(v.hist.reduce((s,h)=>s+(h.fun?0:h.w),0))}</b></p>`:''}`;
+   a=L.map(w=>H[w.p]?`<p class="ya"><b>${esc(Q.name(S,w.p))}</b> ya jugó: ${H[w.p].fun?'por diversión':'se llevó '+pesos(H[w.p].w)}</p>`:B('juega-'+w.p,`${w.n}. ${esc(Q.name(S,w.p))}`,'xl')).join('')+(ex?B('otros',L.length?'Sacar otros 2 jugadores':'Sacar a los 2 jugadores',pen.length?'sec':'xl'):pen.length?'':'<p class="tip">Para que jueguen más por dinero, el organizador saca a otros 2.</p>');
+   o=`<details ${otraP?'open':''}><summary>Jugar otra ronda</summary><p>Escoge a quien quieras. ${J?'Puede ser por diversión o con premio.':'Es por diversión, sin premio.'}</p><div class="quienes">${L.map(w=>w.p).concat(G).map(p=>`<button class="${otraP===p?'on':''}" data-otra="${p}">${esc(Q.name(S,p))}</button>`).join('')}</div>${otraP?J?`<div class="dos2">${B('juega-'+otraP+'-f','Por diversión')}${B('juega-'+otraP,'Con premio','sec')}</div>`:B('juega-'+otraP+'-f','Jugar por diversión con '+esc(Q.name(S,otraP))):''}</details>${J&&v.hist.length?`<p class="cuenta">${v.hist.map(h=>`${esc(Q.name(S,h.p))}: ${h.fun?'por diversión':pesos(h.w)}`).join('<br>')}<br><b>Total en premios: ${pesos(v.hist.reduce((s,h)=>s+(h.fun?0:h.w),0))}</b></p>`:''}`;
   }
   if(e==='pres'){c=`<p class="dice">${N} ya sale en la tele. ${yo?'Tú vas a elegir desde aquí.':S.players?.[v.p]?.uid?'En su celular va a elegir y aquí confirmas.':'No tiene celular: elige tú por '+N+'.'}</p>`;a=P('empieza','Empezar: que elija su maletín','xl')}
   if(e==='mio'||e==='abre'&&v.faltan>0){
@@ -188,7 +204,7 @@ function foro(){
   if(e==='cambio'){c=v.sel?`<p class="dice">${v.mia?'Dijo':'Marcaste'}: <b>${v.sel===QUEDA?`se queda con el ${v.m}`:`lo cambia por el ${ot}`}</b></p>`:`<p class="dice">Quedan 2. ¿Se queda con el ${v.m} o lo cambia por el ${ot}?</p>`;a=v.sel?P('ok','Confirmar y abrirlo','xl')+P('quita','Quitar el candado para que cambie','sec'):`<div class="dos2">${B('elige-'+QUEDA,`Se queda con el ${v.m}`)}${B('elige-'+CAMBIA,`Lo cambia por el ${ot}`,'sec')}</div>`}
   if(e==='trato'){c=`<p class="ofe"><small>${N} se lleva</small><b>${pesos(v.w)}</b></p>`;a=P('ver','Ver qué había en su maletín','xl')+sigue('sec')}
   if(e==='final'){c=es>0&&fin<0?aire:`<p class="ofe"><small>${N} se lleva</small><b>${pesos(v.w)}</b></p>${v.tr?`<p class="dice">Su maletín traía ${pesos(v.f)}</p>`:''}`;a=sigue('xl')}
-  o+=`<div class="abajo">${e&&!['final','trato'].includes(e)?B('otro','Cambiar de jugador','lig'):''}<button class="lig" data-adm="ver-b">Ir a la tómbola</button><button class="lig" data-adm="ver-">Regresar a la feria</button></div>`;
+  o+=`<div class="abajo">${e&&!['final','trato'].includes(e)?B('otro','Cambiar de jugador','lig'):''}${ex?`<button class="lig" data-adm="ver-b" ${env?'disabled':''}>Ir a la tómbola</button>`:''}${J?'<button class="lig" data-adm="ver-">Regresar a la feria</button>':''}</div>`;
  }else if(yo){
   const lis=v.sel?cand:'';
   if(e==='pres')c='<p class="dice">¡Te toca jugar! Aquí vas a elegir. Todo avanza cuando producción confirme.</p>';
@@ -204,8 +220,12 @@ function foro(){
   c=!e?L.length?`<div class="duelo">${L.map(w=>`<span class="${mis().includes(w.p)?'mio':''}"><i>${w.n}</i>${esc(Q.name(S,w.p))}</span>`).join('')}</div><p class="dice">${m.length?mis().length>1?'¡Le toca a '+lista(m.map(w=>esc(Q.name(S,w.p))))+'!':'¡Te toca jugar! Espera a que te llamen.':'Véanlo en la tele'}</p>`:'<p class="dice">Faltan los 2 jugadores. Salen de la tómbola.</p>'
    :e==='trato'||e==='final'&&fin>1?`<p class="ofe"><small>${N} se lleva</small><b>${pesos(v.w)}</b></p>`:e==='oferta'&&es<=0?ofe:'<p class="dice">Véanlo en la tele</p>';
  }
- if(!cur&&!A)o='<div class="abajo"><button class="lig" data-go="nombres">Elegir mi nombre</button></div>';
- set($('fo-x'),c);set($('fo-a'),a);set($('fo-o'),o);
+ /* El organizador, mientras otra persona dirige: mira, saca más jugadores y puede retomar el control */
+ if(J&&!A){if(!pen.length&&(!e||e==='final'&&es<=0))a=B('otros',L.length?'Sacar otros 2 jugadores':'Sacar a los 2 jugadores','xl');o='<div class="abajo"><button class="lig" data-adm="ver-b">Ir a la tómbola</button><button class="lig" data-adm="ver-">Regresar a la feria</button></div>'}
+ if(!cur&&!A&&!J)o='<div class="abajo"><button class="lig" data-go="nombres">Elegir mi nombre</button></div>';
+ /* Lo normal es que conteste enseguida; si se tarda, se avisa debajo de los botones para que no brinquen */
+ if(env&&A&&Date.now()-envio.t>900)a+='<p class="dice envia">Enviando…</p>';
+ set($('fo-x'),c);set($('fo-a'),a);set($('fo-o'),o);setF($('fo-d'),J?quienDirige():'');cl($('fo-d'),D&&!A&&!yo?'arriba':'');
 }
 const cl=(e,c)=>{if(e.className!==c)e.className=c};
 /* ---- Rifa ---- */
@@ -300,7 +320,7 @@ function confeti(){
 let ptab='juego',editar=false,ultS=-1;
 function panel(){
  if(!isAdm()){set(app,`<div class="centro"><h1 class="sombra">Panel</h1><p class="placa">Entra con tu cuenta de Google.</p><button class="xl" data-login="1">Entrar con Google</button><button class="sec" data-go="#">Volver al juego</button></div>`);return}
- if(!$('panel')){app._h=null;app.innerHTML='<div id="panel"><div class="fila" style="justify-content:space-between;margin-bottom:12px"><h1 class="sombra" style="font-size:34px">Panel</h1><div class="fila"><button class="sec" data-go="#">Ir al juego</button>'+ay('panel','el panel')+'</div></div><div class="tabs" role="tablist" id="pt"></div>'+['juego','entregas','tienda','gente','musica','mas'].map(k=>`<section data-sec="${k}" class="papel">${{juego:'<div id="p1"></div><div id="p1d"></div><div id="p1b"></div>',entregas:'<div id="p2"></div>',tienda:'<div id="p3"></div>',gente:'<div id="p4"></div><div id="p4n"></div>',musica:'<div id="p6"></div>',mas:'<div id="p5"></div>'}[k]}</section>`).join('')+'</div>'}
+ if(!$('panel')){app._h=null;app.innerHTML='<div id="panel"><div class="fila" style="justify-content:space-between;margin-bottom:12px"><h1 class="sombra" style="font-size:34px">Panel</h1><div class="fila"><button class="sec" data-go="#">Ir al juego</button>'+ay('panel','el panel')+'</div></div><div class="tabs" role="tablist" id="pt"></div>'+['juego','entregas','tienda','gente','musica','mas'].map(k=>`<section data-sec="${k}" class="papel">${{juego:'<div id="p1"></div><div id="p1p"></div><div id="p1d"></div><div id="p1b"></div>',entregas:'<div id="p2"></div>',tienda:'<div id="p3"></div>',gente:'<div id="p4"></div><div id="p4n"></div>',musica:'<div id="p6"></div>',mas:'<div id="p5"></div>'}[k]}</section>`).join('')+'</div>'}
  const C=S.cfg||CFG0(),f=C.phase,N=S.names||{},P=S.players||{},n=Object.keys(N).length,act=Object.keys(P).filter(p=>N[p]&&P[p].uid),en=act.length,tn=now(),min=Math.max(0,Math.ceil((Q.end(S)-tn)/6e4)),B=(k,t,c='')=>`<button class="${c}" data-adm="${k}">${confirmar===k?'¿Seguro? Toca otra vez':t}</button>`;
  const all=[];for(const p in S.buys||{})for(const i of['sobre','dulce'])for(const[k,b]of Object.entries(S.buys[p][i]||{}))all.push({p,i,k,t:b.t,id:p+'_'+i+'_'+k});
  const dul=all.filter(x=>x.i==='dulce'&&!S.done?.[x.id]).sort((a,b)=>a.t-b.t),sob={};all.filter(x=>x.i==='sobre').forEach(x=>(sob[x.p]=sob[x.p]||[]).push(x));
@@ -315,7 +335,7 @@ function panel(){
  if(f==='final'){const nd=Object.values(sob).flat().filter(x=>!S.done?.[x.id]).length;const TA=Q.tom(S,'a'),TB=Q.tom(S,'b'),nn=TA.todos.length;
   const ve=S.cfg.ver||'',sw=[['',TB.todas.length?'Despedida':'Rifas'],['a','Regalos'],['b','Jugadores'],['v','Vas o no vas']];
   h=pasosH+`<h3>Qué se ve en la tele</h3><div class="cua">${sw.map(([k,n])=>`<button class="${ve===k?'on':'sec'}" data-adm="ver-${k}">${n}</button>`).join('')}</div><h2 style="margin-top:20px">1. Rifas</h2><p class="nota">${nd?`Primero reparte los sobres: faltan ${nd} en «Entregas».`:'Lánzalas en orden. Te lleva a verla.'}</p>${RIFAS.map(r=>{const R=S.raffle?.[r],v=Q.sold(S,r),o=R?.stage==='spin'?Q.result(S,r):null;return`<div class="jug"><span><b>${esc(C.gift[r])}</b><br><small class="nota">${o?.win?'Ganó '+esc(Q.name(S,o.t[o.win-1])):v===1?'1 boleto':v+' boletos'}</small></span>${v?B('rifa-'+r,R?(R.stage==='spin'?'Repetir':'Ver'):'Lanzar',R?'sec':''):'<span class="nota">Sin boletos</span>'}</div>`}).join('')}<h2 style="margin-top:20px">2. Tómbola de regalos</h2><p class="nota">${TA.q.length?`Van ${TA.q.length} de ${nn}.`:`Entran ${nn} números. El que salga escoge su regalo.`} Si alguien ya se fue o no tiene número, arréglalo en «Gente».</p><div class="paso">${B('ver-a',TA.q.length?'Volver a la tómbola':'Abrir la tómbola')}${TA.q.length?B('otra-a','Empezarla de nuevo','sec'):''}</div><h2 style="margin-top:20px">3. Vas o no vas</h2><p class="nota">${TB.q.length?'Salieron: '+TB.q.map(x=>x.n+' '+esc(Q.name(S,x.p))).join(', ')+'.':'Otra tómbola con todos los números. Salen 2 jugadores.'}</p><div class="paso">${B('ver-b',TB.q.length?'Volver a la tómbola':'Abrir la tómbola',TB.q.length?'sec':'')}${TB.q.length?B('ver-v','Ir al juego'):''}${TB.todas.length?B('v-otros','Sacar otros 2 jugadores','sec')+B('otra-b','Que vuelvan a entrar todos','sec'):''}</div>`;b=`<div class="paso" style="margin-top:14px">${B('reabrir','Reabrir la tienda','sec')}</div>`}
- set($('p1'),h);setF($('p1d'),d);set($('p1b'),b);
+ set($('p1'),h);setF($('p1p'),f==='final'?'<div style="margin-top:16px">'+quienDirige()+'</div>':'');setF($('p1d'),d);set($('p1b'),b);
  set($('p2'),`<h2>Dulces por entregar</h2>${dul.map(x=>`<div class="jug"><b>${esc(Q.name(S,x.p))}</b><button data-done="${x.id}">${confirmar===x.id?'¿Seguro?':'Entregado'}</button></div>`).join('')||'<p class="nota">Nada pendiente.</p>'}<h2 style="margin-top:20px">Sobres para el final</h2>${Object.keys(sob).sort((a,b)=>Q.name(S,a).localeCompare(Q.name(S,b))).map(p=>{const l=sob[p],ok=l.every(x=>S.done?.[x.id]);return`<div class="jug"><b>${esc(Q.name(S,p))} × ${l.length}</b>${f==='final'?`<button data-done="${l.map(x=>x.id).join()}" ${ok?'disabled':''}>${ok?'Listo':confirmar===l.map(x=>x.id).join()?'¿Seguro?':'Entregar'}</button>`:''}</div>`}).join('')||'<p class="nota">Nadie ha canjeado sobres.</p>'}`);
  const I=C.items;setF($('p3'),`<h2>Premios de las rifas</h2><div class="paso">${RIFAS.map((r,i)=>`<label>${['Chico','Mediano','Grande'][i]}<input id="g-${r}" value="${esc(C.gift[r])}" maxlength="40"></label>`).join('')}</div><h2 style="margin-top:20px">Precios y piezas</h2><p class="nota">${C.auto!==false?'El límite de sobres se decide solo al abrir: 2 si alcanzan, 1 si no.':'El límite de sobres se queda como lo guardaste.'}</p><div class="tabla"><span></span><span>Precio</span><span>Límite</span><span>Piezas</span>${IDS.map(i=>`<b>${NOMBRE[i]}</b>${['p','l','s'].map(k=>`<input id="c-${i}-${k}" inputmode="numeric" type="number" min="0" value="${I[i][k]}" aria-label="${NOMBRE[i]} ${k==='p'?'precio':k==='l'?'límite':'piezas'}">`).join('')}`).join('')}</div><div class="paso">${B('tienda','Guardar')}${C.auto===false?B('escena','Volver al ajuste automático','sec'):''}</div>`);
  const uid={};act.forEach(p=>(uid[P[p].uid]=uid[P[p].uid]||[]).push(p));
@@ -328,6 +348,10 @@ const num=i=>Math.max(0,Math.floor(+$(i).value||0));
 let conT=0,okN='';
 async function adm(k){
  const C=S.cfg||CFG0();if(/^(abrir|cerrar|reset|libre-|reabrir|regresa-|otra-)/.test(k)||medio(k)||k.startsWith('rifa-')&&S.raffle?.[k.slice(5)]?.stage==='spin'){if(confirmar!==k){confirmar=k;conT=Date.now();return render()}if(k==='reset'&&Date.now()-conT<1200)return}confirmar='';
+ /* Sin ser el organizador solo se puede dirigir, y eso va por el relevo */
+ if(!isAdm())return ordena(k);
+ if(k.startsWith('pres-')){const p=k.slice(5);return doit({'cfg/pres':p||null,'cfg/presx':null},p?'Ahora dirige '+Q.name(S,p):'Otra vez diriges tú')}
+ if(k==='presx')return doit({'cfg/presx':C.presx?null:true},C.presx?'Ya no puede sacar más jugadores':'Ya puede sacar más jugadores');
  if(k==='abrir'){if(!Object.keys(S.players||{}).some(p=>S.names[p]&&S.players[p].uid))return aviso('Todavía no entra nadie',1);const en=Object.keys(S.players||{}).filter(p=>S.names[p]&&S.players[p].uid).length,u={'cfg/phase':'play','cfg/startAt':TS,'cfg/min':clamp(num('dur')||60,5,240),'cfg/join':!!db.demo};if(C.auto!==false&&en)u['cfg/items']=escenario(C.items,en,Object.keys(S.names).length);return doit(u,'¡Que empiece!')}
  if(k==='mas10')return doit({'cfg/min':Math.max(C.min,Math.ceil((now()-C.startAt)/6e4))+10},'10 minutos más');
  if(k==='menos5')return doit({'cfg/min':Math.max(1,C.min-5)},'5 minutos menos');
@@ -336,7 +360,7 @@ async function adm(k){
  if(k==='cerrar'){if(await doit({'cfg/phase':'final','cfg/raf':null,'cfg/ver':null}))await reparte();return}
  if(k==='reabrir')return doit({'cfg/phase':'play','cfg/raf':null,'cfg/ver':null,...(S.tom?.a||S.tom?.b?{}:{num:null})});
  if(k.startsWith('ver-')){const v=k.slice(4),x=S.raffle?.[C.raf];if(x&&x.stage!=='spin')return aviso('Espera a que termine la rifa en curso',1);const u=Q.numeros(S);if(v&&!Object.keys(S.num||{}).length&&!Object.keys(u).length)return aviso('Todavía nadie tiene número. Dalos en «Gente».',1);if(!await doit({'cfg/ver':v||null,'cfg/raf':null,...u,...(v==='v'?W.vas(S,'entra'):{})}))return;view='puertas';location.hash='';return}
- if(k.startsWith('saca-')){const v=k.slice(5),o=Q.tom(S,v);if(sacando||C.ver!==v||o.u&&now()-o.u.t<5000)return;if(!o.faltan.length)return aviso('Ya salieron todos',1);sacando=true;const p=o.faltan[crypto.getRandomValues(new Uint32Array(1))[0]%o.faltan.length];await doit({['tom/'+v+'/'+(o.k+1)]:{p,n:S.num[p],t:TS}});sacando=false;return tirada()}
+ if(k.startsWith('saca-')){const v=k.slice(5),o=Q.tom(S,v);if(sacando||C.ver!==v||o.u&&now()-o.u.t<5000)return;if(!o.faltan.length)return aviso('Ya salieron todos',1);sacando=true;await doit(W.saca(S,v));sacando=false;return tirada()}
  if(k.startsWith('regresa-')){const v=k.slice(8),o=Q.tom(S,v);return o.u&&doit({['tom/'+v+'/'+o.u.k]:null},'Número de vuelta en la tómbola')}
  if(k.startsWith('otra-'))return doit({['tom/'+k.slice(5)]:null,...(k==='otra-b'?{'vas/dt':TS}:{})},'Tómbola en cero');
  if(k.startsWith('fuera-')){const p=k.slice(6);return doit({['tom/x/'+p]:S.tom?.x?.[p]?null:true})}
@@ -361,7 +385,7 @@ async function adm(k){
   if(!Object.keys(u).length)return aviso('La lista ya estaba igual');
   if((cam.length||fuera.length)&&okN!==l.join()){okN=l.join();$('qn').hidden=false;$('qn').textContent=[cam.length&&'Cambia: '+cam.join(', ')+'.',fuera.length&&'Se quita: '+fuera.map(p=>old[p]).join(', ')+'.','Toca otra vez «Guardar nombres» para confirmar.'].filter(Boolean).join(' ');return}okN='';
   if(!S.cfg)u.cfg={...CFG0(),items:escenario(CFG0().items,l.length)};else if(phase()==='lobby'&&C.auto!==false)u['cfg/items']=escenario(C.items,l.length);editar=false;return doit(u,l.length+' nombres guardados')}
- if(k==='reset')return doit({plays:null,wallet:null,buys:null,sold:null,raffle:null,done:null,num:null,tom:null,vas:null,players:null,'cfg/phase':'lobby','cfg/raf':null,'cfg/ver':null,'cfg/startAt':null,'cfg/join':true},'Todo en cero');
+ if(k==='reset')return doit({plays:null,wallet:null,buys:null,sold:null,raffle:null,done:null,num:null,tom:null,vas:null,'cfg/pres':null,'cfg/presx':null,players:null,'cfg/phase':'lobby','cfg/raf':null,'cfg/ver':null,'cfg/startAt':null,'cfg/join':true},'Todo en cero');
  if(k==='bots')return botsYa();
  if(k==='verrifa')return verRifa();
  if(k==='vertom')return verTom();
@@ -415,7 +439,7 @@ document.addEventListener('click',async e=>{
  if(d.name){if(confirmar!==d.name){confirmar=d.name;return sheet?hoja(sheet):render()}
   confirmar='';if(await doit({['players/'+d.name]:{uid:db.uid(),look:S.players?.[d.name]?.look||lookDe(d.name),t:TS}})){cur=d.name;LS.set('cur',cur);hoja(null);render()}return}
  if(d.otra!==undefined){otraP=otraP===d.otra?'':d.otra;return render()}
- if(d.mal||d.voy){const v=Q.vas(S),c=+(d.mal||d.voy);if(isAdm())return adm('v-elige-'+c);if(v.sel||vb||!mis().includes(v.p))return;vb=true;await doit({['players/'+v.p+'/t']:(v.x||0)*1000+c});vb=false;buzz(40);return render()}
+ if(d.mal||d.voy){const v=Q.vas(S),c=+(d.mal||d.voy);if(mando())return adm('v-elige-'+c);if(v.sel||vb||!mis().includes(v.p))return;vb=true;await doit({['players/'+v.p+'/t']:(v.x||0)*1000+c});vb=false;buzz(40);return render()}
  if(d.pt){ptab=d.pt;confirmar='';editar=false;panel();return scrollTo(0,0)}
  if(d.ed){editar=d.ed==='1';okN='';return panel()}
  if(d.look!==undefined){const l=look(cur).split('-').map(Number);l[4]=l[4]??6;l[d.look]=(l[d.look]+1)%LK[d.look];return doit({['players/'+cur+'/look']:l.join('-')})}
@@ -428,6 +452,7 @@ document.addEventListener('click',async e=>{
  if(d.copia){try{await navigator.clipboard.writeText(respaldo());aviso('Respaldo copiado')}catch(x){$('hoja').hidden=false;set($('hoja'),`<div class="papel"><h2>Respaldo</h2><textarea rows="12" readonly>${esc(respaldo())}</textarea><p style="margin-top:10px"><button data-cierra="1">Cerrar</button></p></div>`)}return}
  if(d.login){b.disabled=true;try{await db.login()}catch(x){console.warn(x);aviso(x.message?.startsWith('Esa')?x.message:'No se pudo entrar. Intenta otra vez.',1)}b.disabled=false;return render()}
 });
+document.addEventListener('change',e=>{const s=e.target;if(s.dataset?.pres===undefined)return;const p=s.value,c=s.closest('#fo-d,#p1p');s.blur();adm('pres-'+p).finally(()=>{if(c)c._h=null;render()})});
 document.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target,p=f.dataset.p,n=Math.floor(+$('nu').value),r=S.cfg.raf,R=S.raffle[r];if(!(n>=1&&n<=100))return aviso('Tiene que ser del 1 al 100',1);
  if(R.commit?.[p]||f._ya)return;f._ya=1;
@@ -450,7 +475,8 @@ setInterval(async()=>{if(!libre())return;try{const v=(await(await fetch('version
 (async()=>{
  cover($('fondo'));
  try{db=window.FERIA&&!location.hash.startsWith('#prueba')&&!location.search.includes('prueba')?await fireDB(window.FERIA):localDB()}catch(e){console.warn(e);set(app,'<div class="centro"><h1 class="sombra">Sin conexión</h1><p class="placa">Revisa tu internet y vuelve a cargar la página.</p></div>');return}
- let first=true;db.on(s=>{S=s||{};
+ const rel=relevo(db,()=>S,900);setInterval(rel,1500);
+ let first=true;db.on(s=>{S=s||{};rel();
   if(db.demo&&!S.cfg){S.cfg={...CFG0(),items:escenario(CFG0().items,20)};S.names=Object.fromEntries(FICT.map((n,i)=>['p'+pad(i+1),n]));db.update({cfg:S.cfg,names:S.names});return}
   render();if(sheet)hoja(sheet);if(first&&S.cfg){first=false;cola();if(db.demo&&location.search.includes('prueba=rifa'))db.update({plays:null,wallet:null,buys:null,sold:null,raffle:null,done:null,players:null,'cfg/raf':null}).then(verRifa)}});
  setInterval(()=>{if(screen==='tombola')tirada()},80);setInterval(()=>{if(screen==='vas'&&!(toca&&Date.now()-toca<1500))foro()},250);

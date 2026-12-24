@@ -42,6 +42,8 @@
  let t=0;const mueve=()=>{document.body.classList.add('mueve');clearTimeout(t);t=setTimeout(()=>document.body.classList.remove('mueve'),3500)};for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,mueve);
  /* La feria */
  let db;for(;;){try{db=location.search.includes('prueba')?localDB():await fireDB(window.FERIA);break}catch(e){console.warn(e);$('red').hidden=false;await new Promise(r=>setTimeout(r,4000))}}
- Tele.inicia({now:()=>db.now()});let r0;db.on(s=>{if(!s?.cfg||!s.names)return;Tele.recibe(s);const r=s.cfg.tele||0;if(r0!==undefined&&r!==r0)setTimeout(actualiza,300);r0=r});
+ /* Esta pantalla no juega ni cambia nada por su cuenta. Solo si aquí está abierta la cuenta del organizador, cumple las órdenes de quien dirige el «Vas o no vas». */
+ let ult=null;const rel=relevo(db,()=>ult);setInterval(()=>{rel();$('pasa').dataset.adm=db.admin()?1:0},1500);
+ Tele.inicia({now:()=>db.now()});let r0;db.on(s=>{if(!s?.cfg||!s.names)return;ult=s;try{rel()}catch(e){console.warn(e)}Tele.recibe(s);const r=s.cfg.tele||0;if(r0!==undefined&&r!==r0)setTimeout(actualiza,300);r0=r});
  let sin=0;setInterval(()=>{sin=db.online()?0:sin+1;$('red').hidden=sin<6},1000);
 })();
